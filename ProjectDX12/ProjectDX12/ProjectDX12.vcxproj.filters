@@ -135,9 +135,6 @@
     <ClCompile Include="System\DirectX.cpp">
       <Filter>System</Filter>
     </ClCompile>
-    <ClCompile Include="System\Rendering\DeferredLighting.cpp">
-      <Filter>System\Rendering</Filter>
-    </ClCompile>
     <ClCompile Include="System\Rendering\RenderingDebugView.cpp">
       <Filter>System\Rendering</Filter>
     </ClCompile>
@@ -184,6 +181,21 @@
       <Filter>System\Rendering\Pass</Filter>
     </ClCompile>
     <ClCompile Include="System\Rendering\Pass\DepthNormalPassBase.cpp">
+      <Filter>System\Rendering\Pass</Filter>
+    </ClCompile>
+    <ClCompile Include="System\Rendering\Pass\MainTexturePass.cpp">
+      <Filter>System\Rendering\Pass</Filter>
+    </ClCompile>
+    <ClCompile Include="System\Rendering\Pass\ForwardPass.cpp">
+      <Filter>System\Rendering\Pass</Filter>
+    </ClCompile>
+    <ClCompile Include="System\Rendering\Pass\EnvironmentPass.cpp">
+      <Filter>System\Rendering\Pass</Filter>
+    </ClCompile>
+    <ClCompile Include="System\Rendering\Pass\DeferredPass.cpp">
+      <Filter>System\Rendering\Pass</Filter>
+    </ClCompile>
+    <ClCompile Include="System\Rendering\Pass\CanvasPass.cpp">
       <Filter>System\Rendering\Pass</Filter>
     </ClCompile>
     <ClCompile Include="System\Rendering\Pass\RenderingPass.cpp">
@@ -293,9 +305,6 @@
     <ClInclude Include="System\Rendering\GlobalResourceKey.h">
       <Filter>System\Rendering</Filter>
     </ClInclude>
-    <ClInclude Include="System\Rendering\DeferredLighting.h">
-      <Filter>System\Rendering</Filter>
-    </ClInclude>
     <ClInclude Include="System\Rendering\RenderingDebugView.h">
       <Filter>System\Rendering</Filter>
     </ClInclude>
@@ -345,6 +354,21 @@
       <Filter>System\Rendering\Pass</Filter>
     </ClInclude>
     <ClInclude Include="System\Rendering\Pass\DepthNormalPassBase.h">
+      <Filter>System\Rendering\Pass</Filter>
+    </ClInclude>
+    <ClInclude Include="System\Rendering\Pass\MainTexturePass.h">
+      <Filter>System\Rendering\Pass</Filter>
+    </ClInclude>
+    <ClInclude Include="System\Rendering\Pass\ForwardPass.h">
+      <Filter>System\Rendering\Pass</Filter>
+    </ClInclude>
+    <ClInclude Include="System\Rendering\Pass\EnvironmentPass.h">
+      <Filter>System\Rendering\Pass</Filter>
+    </ClInclude>
+    <ClInclude Include="System\Rendering\Pass\DeferredPass.h">
+      <Filter>System\Rendering\Pass</Filter>
+    </ClInclude>
+    <ClInclude Include="System\Rendering\Pass\CanvasPass.h">
       <Filter>System\Rendering\Pass</Filter>
     </ClInclude>
     <ClInclude Include="System\Rendering\Pass\RenderingPass.h">

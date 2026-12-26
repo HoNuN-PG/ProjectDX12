@@ -113,11 +113,7 @@ void ShadowPass::Execute()
 		SetViewPort(StagingShadowMaps[i]->Width,StagingShadowMaps[i]->Height);
 
 		// シャドウマップ描画
-		for (int j = 0; j < RenderObjects.size(); ++j)
-		{
-			RenderObjects[j].obj.
-				RenderingBase();
-		}
+		DrawObjects();
 
 		// リソース化
 		StagingShadowMaps[i]->RTV2SRV();
@@ -136,7 +132,7 @@ void ShadowPass::Execute()
 		pEngine->GetGauss()->Execute(GaussIdx[i], StagingShadowMaps[i].get(), StagingVSMShadowMaps[i].get());
 	}
 
-	RenderObjects.clear();
+	ClearObjects();
 }
 
 void ShadowPass::Init(
@@ -185,12 +181,6 @@ void ShadowPass::Init(
 			setting.downSample
 		);
 	}
-}
-
-void ShadowPass::AddObj(GameObject& obj)
-{
-	RenderingEngine::RenderingInfo info = { obj };
-	RenderObjects.push_back(info);
 }
 
 std::shared_ptr<RenderTarget> ShadowPass::GetTextureStaging(UINT idx)

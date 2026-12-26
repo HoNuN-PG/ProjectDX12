@@ -22,7 +22,6 @@ class CameraBase;
 class LightBase;
 class Copy;
 class Gauss;
-class DeferredLighting;
 class RenderingDebugView;
 
 class RenderingEngine
@@ -86,31 +85,7 @@ private:
 	LightBase* pLight = nullptr;
 
 	// ====================
-	// DeferredRendering
-private:
-
-	/// <summary>
-	/// GBuffer
-	/// </summary>
-	enum GBuffer
-	{
-		Albedo = 0,	// アルベド
-
-		MAX_GBUFFER
-	};
-
-	std::unique_ptr<DeferredLighting> pDeferredLighting;	// GBufferを使ったライティング処理
-	
-	// ====================
 	// レンダリングオブジェクト
-public:
-
-	// 描画するゲームオブジェクト
-	struct RenderingInfo
-	{
-		GameObject& obj;
-	};
-
 public:
 
 	// オブジェクトの描画登録
@@ -139,11 +114,7 @@ public:
 
 private:
 
-	std::vector<RenderingInfo> EnvironmentObjects;	// 環境描画オブジェクト
-	std::vector<RenderingInfo> DeferredObjects;		// ディファードライティングオブジェクト
-	std::vector<RenderingInfo> ForwardObjects;		// フォワードライティングオブジェクト
 	std::unique_ptr<PostProcess> ObjectPostProcess;	// オブジェクト描画後のポストプロセス
-	std::vector<RenderingInfo> CanvasObjects;		// キャンバスオブジェクト
 	std::unique_ptr<PostProcess> CanvasPostProcess;	// キャンバス描画後のポストプロセス
 
 	// ====================
@@ -161,7 +132,7 @@ public:
 		if (RenderingPasses[timing].contains(passType)) 
 			return;
 		RenderingPasses[timing][passType] = std::make_unique<T>(*this);
-		RenderingPasses[timing][passType]->Init(Resource.GetRTVHeap(), Resource.GetStagingHeap(), Resource.GetHeap(), Resource.GetDSVHeap());
+		InitPass(*RenderingPasses[timing][passType]);
 	}
 
 	template<typename T>
@@ -206,11 +177,17 @@ public:
 
 private:
 
+	// パスの初期化
+	void InitPass(RenderingPass& pass);
 	// 描画タイミングとパスの種類からパスを検索（見つからなければnullptr）
 	RenderingPass* FindPass(UINT timing, UINT type);
 
 	std::unique_ptr<class ShadowPass> ShadowMapsPass; // シャドウマップパス
 	std::unique_ptr<RenderingPass> ODepthNormalPass; // 不透明深度法線パス
+	std::unique_ptr<RenderingPass> pEnvironmentPass; // 環境パス
+	std::unique_ptr<RenderingPass> pDeferredPass; // ディファードパス（ライティングを含む）
+	std::unique_ptr<RenderingPass> pForwardPass; // フォワードパス
+	std::unique_ptr<RenderingPass> pCanvasPass; // キャンバスパス
 	std::unordered_map<UINT, PASSES> RenderingPasses; // key=描画タイミング,value=描画パス群
 
 	// ====================
@@ -239,7 +216,6 @@ private:
 	void AfterOpaqueDepthNormalRendering();
 	void EnvironmentRendering();
 	void DeferredRendering();
-	void DeferredLightingRendering();
 	void ForwardRendering();
 	void TranslucentDepthNormalRendering();
 	void ObjectPostProcessRendering();

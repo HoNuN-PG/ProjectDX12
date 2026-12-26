@@ -3,6 +3,8 @@
 
 #include <memory>
 #include <stdio.h>
+#include <unordered_set>
+#include <vector>
 #include <Windows.h>
 
 #include "System/Rendering/Pipeline/DescriptorHeap.h"
@@ -17,6 +19,7 @@ class RenderingEngine;
 */
 class RenderingPass
 {
+	// パスの種類
 public:
 
 	enum RenderingPassType
@@ -25,6 +28,10 @@ public:
 		Shadow,
 		OpaqueDepthNormal,
 		CustomDepthNormal,
+		Environment,
+		Deferred,
+		Forward,
+		Canvas,
 
 		MAX_RENDERING_PASS_TYPE
 	};
@@ -52,17 +59,39 @@ public:
 		DescriptorHeap* srvHeap,
 		DescriptorHeap* dsvHeap
 	) = 0;
-	// パスにオブジェクトを追加
-	virtual void AddObj(GameObject& obj) {};
 
+	// ====================
+	// 描画オブジェクト
 public:
 
-	virtual std::shared_ptr<RenderTarget> GetTextureStaging(UINT idx) = 0;
-	virtual std::shared_ptr<RenderTarget> GetTexture(UINT idx) = 0;
-	virtual DescriptorHeap::Handle GetTextureStagingRTV(UINT idx) = 0;
-	virtual DescriptorHeap::Handle GetTextureRTV(UINT idx) = 0;
-	virtual DescriptorHeap::Handle GetTextureStagingSRV(UINT idx) = 0;
-	virtual DescriptorHeap::Handle GetTextureSRV(UINT idx) = 0;
+	/// <summary>
+	/// パスにオブジェクトを追加
+	/// 描画はオブジェクト単位で全ての描画コンポーネントを処理するため、同じオブジェクトは１フレームに１回だけ登録する
+	/// </summary>
+	void AddObj(GameObject& obj);
+
+protected:
+
+	// 登録されたオブジェクトを登録順に描画
+	void DrawObjects();
+	// 登録されたオブジェクトをクリア（パスの描画が終わったら呼ぶ）
+	void ClearObjects();
+
+private:
+
+	std::vector<GameObject*> RenderObjects;				// 描画するオブジェクト（登録順）
+	std::unordered_set<GameObject*> RegisteredObjects;	// 重複チェック用
+
+	// ====================
+	// テクスチャ（パス固有のテクスチャを持たない場合は空を返す）
+public:
+
+	virtual std::shared_ptr<RenderTarget> GetTextureStaging(UINT idx) { return nullptr; }
+	virtual std::shared_ptr<RenderTarget> GetTexture(UINT idx) { return nullptr; }
+	virtual DescriptorHeap::Handle GetTextureStagingRTV(UINT idx) { return DescriptorHeap::Handle(); }
+	virtual DescriptorHeap::Handle GetTextureRTV(UINT idx) { return DescriptorHeap::Handle(); }
+	virtual DescriptorHeap::Handle GetTextureStagingSRV(UINT idx) { return DescriptorHeap::Handle(); }
+	virtual DescriptorHeap::Handle GetTextureSRV(UINT idx) { return DescriptorHeap::Handle(); }
 	std::vector<DXGI_FORMAT> GetPassFormat() { return PassFormats; }
 
 protected:

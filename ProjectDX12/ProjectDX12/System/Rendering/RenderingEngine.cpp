@@ -6,12 +6,15 @@
 #include "Scene/SceneManager.h"
 #include "System/GameObject/GameObject.h"
 #include "System/Rendering/ConstantBuffer/ConstantWVP.h"
+#include "System/Rendering/Pass/CanvasPass.h"
+#include "System/Rendering/Pass/DeferredPass.h"
 #include "System/Rendering/Pass/DepthNormalPass.h"
+#include "System/Rendering/Pass/EnvironmentPass.h"
+#include "System/Rendering/Pass/ForwardPass.h"
 #include "System/Rendering/Pass/ShadowPass.h"
 #include "System/Rendering/Volume/Blur.h"
 #include "System/Rendering/Volume/Copy.h"
 #include "System/Rendering/Volume/volume.h"
-#include "System/Rendering/DeferredLighting.h"
 #include "System/Rendering/GlobalResourceKey.h"
 #include "System/Rendering/RenderingDebugView.h"
 #include "System/Rendering/RenderingEngine.h"
@@ -46,13 +49,20 @@ void RenderingEngine::Init()
 	}
 	pCopy = std::make_unique<Copy>(*pScreen);
 	pGauss = std::make_unique<Gauss>(*pCopy, *pScreen);
-	pDeferredLighting = std::make_unique<DeferredLighting>(Resource, *pScreen);
 
 	// レンダリングパス
 	ShadowMapsPass = std::make_unique<ShadowPass>(*this);
-	ShadowMapsPass->Init(Resource.GetRTVHeap(), Resource.GetStagingHeap(), Resource.GetHeap(), Resource.GetDSVHeap());
+	InitPass(*ShadowMapsPass);
 	ODepthNormalPass = std::make_unique<OpaqueDepthNormalPass>(*this);
-	ODepthNormalPass->Init(Resource.GetRTVHeap(), Resource.GetStagingHeap(), Resource.GetHeap(), Resource.GetDSVHeap());
+	InitPass(*ODepthNormalPass);
+	pEnvironmentPass = std::make_unique<EnvironmentPass>(*this);
+	InitPass(*pEnvironmentPass);
+	pDeferredPass = std::make_unique<DeferredPass>(*this, *pScreen);
+	InitPass(*pDeferredPass);
+	pForwardPass = std::make_unique<ForwardPass>(*this);
+	InitPass(*pForwardPass);
+	pCanvasPass = std::make_unique<CanvasPass>(*this);
+	InitPass(*pCanvasPass);
 
 	// ポストプロセス
 	ObjectPostProcess = std::make_unique<PostProcess>(*pScreen);
@@ -68,9 +78,12 @@ void RenderingEngine::Uninit()
 	RenderingPasses.clear();
 	CanvasPostProcess.reset();
 	ObjectPostProcess.reset();
+	pCanvasPass.reset();
+	pForwardPass.reset();
+	pDeferredPass.reset();
+	pEnvironmentPass.reset();
 	ODepthNormalPass.reset();
 	ShadowMapsPass.reset();
-	pDeferredLighting.reset();
 	pGauss.reset();
 	pCopy.reset();
 	pScreen.reset();
@@ -142,7 +155,6 @@ void RenderingEngine::Draw()
 	// ディファード描画
 	CurrentRenderingTiming = Material::Deferred;
 	DeferredRendering();
-	DeferredLightingRendering();
 	// フォワード描画
 	CurrentRenderingTiming = Material::Forward;
 	ForwardRendering();
@@ -166,12 +178,6 @@ void RenderingEngine::Draw()
 	// 最終的にバックバッファに描画
 	auto hRTV = GetBBuffer();
 	SetRenderTarget(1, &hRTV, Resource.GetDSV()->GetHandleDSV().hCPU);
-
-	// 登録された情報をクリア
-	EnvironmentObjects.clear();
-	DeferredObjects.clear();
-	ForwardObjects.clear();
-	CanvasObjects.clear();
 }
 
 void RenderingEngine::AddRenderObject(
@@ -180,28 +186,9 @@ void RenderingEngine::AddRenderObject(
 	UINT passType
 )
 {
-	RenderingInfo info = { obj };
-	switch (timing)
+	if (RenderingPass* pass = FindPass(timing, passType))
 	{
-	case Material::Environment:
-		EnvironmentObjects.push_back(info);
-		break;
-	case Material::Deferred:
-		DeferredObjects.push_back(info);
-		break;
-	case Material::Forward:
-		ForwardObjects.push_back(info);
-		break;
-	case Material::Canvas:
-		CanvasObjects.push_back(info);
-		break;
-	default:
-		// パスで描画するタイミング
-		if (RenderingPass* pass = FindPass(timing, passType))
-		{
-			pass->AddObj(obj);	
-		}
-		break;
+		pass->AddObj(obj);
 	}
 }
 
@@ -223,15 +210,28 @@ bool RenderingEngine::IsPassTypeUsed(UINT timing)
 	}
 }
 
+void RenderingEngine::InitPass(RenderingPass& pass)
+{
+	pass.Init(Resource.GetRTVHeap(), Resource.GetStagingHeap(), Resource.GetHeap(), Resource.GetDSVHeap());
+}
+
 RenderingPass* RenderingEngine::FindPass(UINT timing, UINT type)
 {
-	// シャドウと不透明深度法線はタイミングごとに固定のパス（種類は見ない）
+	// タイミングごとに固定のパス（種類は見ない）
 	switch (timing)
 	{
 	case Material::Shadow:
 		return ShadowMapsPass.get();
 	case Material::OpaqueDepthNormal:
 		return ODepthNormalPass.get();
+	case Material::Environment:
+		return pEnvironmentPass.get();
+	case Material::Deferred:
+		return pDeferredPass.get();
+	case Material::Forward:
+		return pForwardPass.get();
+	case Material::Canvas:
+		return pCanvasPass.get();
 	default:
 		break;
 	}
@@ -274,11 +274,7 @@ std::vector<DXGI_FORMAT> RenderingEngine::GetPassFormat(UINT timing, UINT type)
 	// パスを持たないタイミングはメインテクスチャに描画する
 	switch (timing)
 	{
-	case Material::Environment:
-	case Material::Deferred:
-	case Material::Forward:
 	case Material::TranslucentDepthNormal:
-	case Material::Canvas:
 	case Material::Other:
 		return { Resource.GetGlobalTextureFormat(GlobalTextureResourceKey::MainTexture) };
 	default:
@@ -313,92 +309,17 @@ void RenderingEngine::AfterOpaqueDepthNormalRendering()
 
 void RenderingEngine::EnvironmentRendering()
 {
-	static const float clearColor[4] = { 0, 0, 0, 0 };
-
-	// ターゲット化
-	Resource.GetGlobalStagingRenderTarget(GlobalTextureResourceKey::MainTexture)->SRV2RTV();
-
-	// RTVの設定
-	Resource.GetGlobalStagingRenderTarget(GlobalTextureResourceKey::MainTexture)->Clear(clearColor);
-	D3D12_CPU_DESCRIPTOR_HANDLE rtvs[] = 
-	{
-		Resource.GetGlobalStagingRenderTarget(GlobalTextureResourceKey::MainTexture)->GetHandleRTV().hCPU,
-	};
-	SetRenderTarget(_countof(rtvs), rtvs);
-
-	// 環境描画
-	for (int i = 0; i < EnvironmentObjects.size(); ++i)
-	{
-		EnvironmentObjects[i].obj.RenderingBase();
-	}
-
-	// リソース化
-	Resource.GetGlobalStagingRenderTarget(GlobalTextureResourceKey::MainTexture)->RTV2SRV();
+	pEnvironmentPass->Execute();
 }
 
 void RenderingEngine::DeferredRendering()
 {
-	static const float clearColor[4] = { 0, 0, 0, 0 };
-
-	// ターゲット化
-	for (int i = 0; i < MAX_GBUFFER; i++)
-	{
-		Resource.GetGlobalStagingRenderTarget(GlobalTextureResourceKey::DeferredAlbedoTexture + i)->SRV2RTV();
-	}
-
-	// RTVの設定
-	for (int i = 0; i < MAX_GBUFFER; i++)
-	{
-		Resource.GetGlobalStagingRenderTarget(GlobalTextureResourceKey::DeferredAlbedoTexture + i)->Clear(clearColor);
-	}
-	D3D12_CPU_DESCRIPTOR_HANDLE rtvs[] = 
-	{
-		Resource.GetGlobalStagingRenderTarget(GlobalTextureResourceKey::DeferredAlbedoTexture)->GetHandleRTV().hCPU,
-	};
-	SetRenderTarget(_countof(rtvs), rtvs, Resource.GetDSV()->GetHandleDSV().hCPU);
-
-	// ディファードレンダリング
-	for (int i = 0; i < DeferredObjects.size(); ++i)
-	{
-		DeferredObjects[i].obj.RenderingBase();
-	}
-
-	// リソース化
-	for (int i = 0; i < MAX_GBUFFER; i++)
-	{
-		Resource.GetGlobalStagingRenderTarget(GlobalTextureResourceKey::DeferredAlbedoTexture + i)->RTV2SRV();
-	}
-}
-
-void RenderingEngine::DeferredLightingRendering()
-{
-	pDeferredLighting->Draw(
-		ODepthNormalPass->GetTextureSRV(OpaqueDepthNormalPass::NormalTexture).hGPU,
-		ODepthNormalPass->GetTextureSRV(OpaqueDepthNormalPass::DepthTexture).hGPU,
-		pRenderCamera->GetViewProjectionInvMatrix()
-	);
+	pDeferredPass->Execute();
 }
 
 void RenderingEngine::ForwardRendering()
 {
-	// ターゲット化
-	Resource.GetGlobalStagingRenderTarget(GlobalTextureResourceKey::MainTexture)->SRV2RTV();
-
-	// RTVの設定
-	D3D12_CPU_DESCRIPTOR_HANDLE rtvs[] = 
-	{
-		Resource.GetGlobalStagingRenderTarget(GlobalTextureResourceKey::MainTexture)->GetHandleRTV().hCPU,
-	};
-	SetRenderTarget(_countof(rtvs), rtvs, Resource.GetDSV()->GetHandleDSV().hCPU);
-
-	// フォワードレンダリング
-	for (int i = 0; i < ForwardObjects.size(); ++i)
-	{
-		ForwardObjects[i].obj.RenderingBase();
-	}
-
-	// リソース化
-	Resource.GetGlobalStagingRenderTarget(GlobalTextureResourceKey::MainTexture)->RTV2SRV();
+	pForwardPass->Execute();
 }
 
 void RenderingEngine::TranslucentDepthNormalRendering()
@@ -413,24 +334,7 @@ void RenderingEngine::ObjectPostProcessRendering()
 
 void RenderingEngine::CanvasRendering()
 {
-	// ターゲット化
-	Resource.GetGlobalStagingRenderTarget(GlobalTextureResourceKey::MainTexture)->SRV2RTV();
-
-	// RTVの設定
-	D3D12_CPU_DESCRIPTOR_HANDLE rtvs[] = 
-	{
-		Resource.GetGlobalStagingRenderTarget(GlobalTextureResourceKey::MainTexture)->GetHandleRTV().hCPU,
-	};
-	SetRenderTarget(_countof(rtvs), rtvs, Resource.GetDSV()->GetHandleDSV().hCPU);
-
-	// キャンバスレンダリング
-	for (int i = 0; i < ForwardObjects.size(); ++i)
-	{
-		CanvasObjects[i].obj.RenderingBase();
-	}
-
-	// リソース化
-	Resource.GetGlobalStagingRenderTarget(GlobalTextureResourceKey::MainTexture)->RTV2SRV();
+	pCanvasPass->Execute();
 }
 
 void RenderingEngine::CanvasPostProcessRendering()

@@ -44,7 +44,6 @@ public:
 		DescriptorHeap* srvHeap,
 		DescriptorHeap* dsvHeap
 	) override;
-	void AddObj(GameObject& obj) override;
 
 public:
 
@@ -54,10 +53,6 @@ public:
 	virtual DescriptorHeap::Handle GetTextureRTV(UINT idx) override;
 	virtual DescriptorHeap::Handle GetTextureStagingSRV(UINT idx) override;
 	virtual DescriptorHeap::Handle GetTextureSRV(UINT idx) override;
-
-private:
-
-	std::vector<RenderingEngine::RenderingInfo> RenderObjects;
 
 private:
 
