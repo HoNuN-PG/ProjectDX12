@@ -149,9 +149,14 @@ void RenderingEngine::Draw()
 	// 不透明デプス描画
 	CurrentRenderingTiming = Material::RenderingTiming::TranslucentDepthNormal;
 	TranslucentDepthNormalRendering();
-	// その他描画
+	// オブジェクトに対するポストプロセス描画
 	CurrentRenderingTiming = Material::RenderingTiming::Other;
 	ObjectPostProcessRendering();
+	// キャンバス描画
+	CurrentRenderingTiming = Material::RenderingTiming::Canvas;
+	CanvasRendering();
+	// キャンバスまで含んだポストプロセス
+	CurrentRenderingTiming = Material::RenderingTiming::Other;
 	CanvasPostProcessRendering();
 	// メインテクスチャへのコピー
 	pCopy->ExecuteCopy2BBuffer(Resource.GetHeap(), Resource.GetGlobalTextureSRV(GlobalTextureResourceKey::MainTexture).hGPU);
@@ -166,6 +171,7 @@ void RenderingEngine::Draw()
 	EnvironmentObjects.clear();
 	DeferredObjects.clear();
 	ForwardObjects.clear();
+	CanvasObjects.clear();
 }
 
 void RenderingEngine::AddRenderObject(
@@ -186,6 +192,9 @@ void RenderingEngine::AddRenderObject(
 	case Material::Forward:
 		ForwardObjects.push_back(info);
 		break;
+	case Material::Canvas:
+		CanvasObjects.push_back(info);
+		break;
 	default:
 		// パスで描画するタイミング
 		if (RenderingPass* pass = FindPass(timing, passType))
@@ -193,6 +202,24 @@ void RenderingEngine::AddRenderObject(
 			pass->AddObj(obj);	
 		}
 		break;
+	}
+}
+
+bool RenderingEngine::IsPassTypeUsed(UINT timing)
+{
+	switch (timing)
+	{
+	case Material::Shadow:
+	case Material::OpaqueDepthNormal:
+	case Material::Environment:
+	case Material::Deferred:
+	case Material::Forward:
+	case Material::TranslucentDepthNormal:
+	case Material::Canvas:
+	case Material::Other:
+		return false; // タイミングごとに1つのパスを処理
+	default:
+		return true; // タイミングで複数のパスを処理
 	}
 }
 
@@ -278,8 +305,10 @@ void RenderingEngine::AfterOpaqueDepthNormalRendering()
 	}
 	for (auto& pass : passes->second)
 	{
+		CurrentRenderingPassType = pass.first;
 		pass.second->Execute();
 	}
+	CurrentRenderingPassType = RenderingPass::None;
 }
 
 void RenderingEngine::EnvironmentRendering()
@@ -380,6 +409,28 @@ void RenderingEngine::TranslucentDepthNormalRendering()
 void RenderingEngine::ObjectPostProcessRendering()
 {
 	ObjectPostProcess->Draw();
+}
+
+void RenderingEngine::CanvasRendering()
+{
+	// ターゲット化
+	Resource.GetGlobalStagingRenderTarget(GlobalTextureResourceKey::MainTexture)->SRV2RTV();
+
+	// RTVの設定
+	D3D12_CPU_DESCRIPTOR_HANDLE rtvs[] = 
+	{
+		Resource.GetGlobalStagingRenderTarget(GlobalTextureResourceKey::MainTexture)->GetHandleRTV().hCPU,
+	};
+	SetRenderTarget(_countof(rtvs), rtvs, Resource.GetDSV()->GetHandleDSV().hCPU);
+
+	// キャンバスレンダリング
+	for (int i = 0; i < ForwardObjects.size(); ++i)
+	{
+		CanvasObjects[i].obj.RenderingBase();
+	}
+
+	// リソース化
+	Resource.GetGlobalStagingRenderTarget(GlobalTextureResourceKey::MainTexture)->RTV2SRV();
 }
 
 void RenderingEngine::CanvasPostProcessRendering()

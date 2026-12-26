@@ -1,6 +1,9 @@
 
+#include <algorithm>
+
 #include "Model/MaterialRegistry.h"
 #include "System/GameObject/GameObject.h"
+#include "System/Rendering/RenderingEngine.h"
 
 MaterialRegistry::~MaterialRegistry()
 {
@@ -32,39 +35,45 @@ void MaterialRegistry::SetUp(const SetupData& materials)
 
 void MaterialRegistry::Register2RenderingEngine(class GameObject* owner)
 {
-	// 登録済み描画タイミング
-	std::vector<Material::RenderingTiming> timing;
+	// 描画先（タイミング・パス）ごとに登録済みのマテリアル
+	std::vector<Material*> registered;
 
 	for (auto&& item = Materials.begin(); item != Materials.end(); ++item)
 	{
-		const std::vector<Material::MaterialInstanceData>& instances = item->second;
-		for (int i = 0; i < instances.size(); ++i)
+		for (const Material::MaterialInstanceData& instance : item->second)
 		{
-			if(IsRegisted(timing, instances[i].first->GetRenderTiming()))
-			{ 
-				// すでに登録済みの描画タイミングなら無効
+			Material* material = instance.first.get();
+			const UINT timing = material->GetRenderTiming();
+			const UINT passType = material->GetPassType();
+
+			// すでに登録済みの描画先なら無効
+			bool isRegistered = std::any_of(registered.begin(), registered.end(),
+				[&](Material* other) { return IsRenderedIn(*other, timing, passType); });
+			if (isRegistered)
+			{
 				continue;
 			}
 			// 登録
-			timing.push_back(instances[i].first->GetRenderTiming());
-			owner->Add2RenderingEngine(timing.back(), instances[i].first->GetPassType());
+			registered.push_back(material);
+			owner->Add2RenderingEngine(timing, passType);
 		}
 	}
 }
 
-bool MaterialRegistry::IsRegisted(const std::vector<Material::RenderingTiming>& timing, UINT check)
+bool MaterialRegistry::IsRenderedIn(Material& material, UINT timing, UINT passType)
 {
-	for(int i = 0; i < timing.size(); ++i)
+	if (material.GetRenderTiming() != timing) // 描画タイミングが一致しない
 	{
-		if (timing[i] == check)
-		{
-			return true;
-		}
+		return false;
 	}
-	return false;
+	
+	// 描画タイミング・パスが一致するか？
+	// ここに来る時点で描画タイミングは同じ
+	// IsPassTypeUsed()がfalseならタイミングに対してパスが1つ=タイミングもパスも一致する
+	return !RenderingEngine::IsPassTypeUsed(timing) || material.GetPassType() == passType;
 }
 
-std::vector<MaterialRegistry::MeshMaterialInfo> MaterialRegistry::GetRenderingMaterial(UINT timing)
+std::vector<MaterialRegistry::MeshMaterialInfo> MaterialRegistry::GetRenderingMaterial(UINT timing, UINT passType)
 {
 	std::vector<MeshMaterialInfo> infos;
 
@@ -73,8 +82,8 @@ std::vector<MaterialRegistry::MeshMaterialInfo> MaterialRegistry::GetRenderingMa
 		const std::vector<Material::MaterialInstanceData>& instances = item->second;
 		for (int i = 0; i < instances.size(); ++i)
 		{
-			// 描画タイミングが異なれば無効
-			if (instances[i].first->GetRenderTiming() != timing)
+			// 描画タイミングやパスが異なれば無効
+			if (!IsRenderedIn(*instances[i].first, timing, passType))
 			{
 				continue;
 			}

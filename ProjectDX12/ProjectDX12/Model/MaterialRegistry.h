@@ -40,7 +40,7 @@ public:
 
 	/// <summary>
 	/// セットアップ
-	/// １つのメッシュに対して同じ描画タイミングのマテリアルを複数設定することはできない
+	/// １つのメッシュに対して同じ描画タイミング・パスのマテリアルを複数設定することはできない（描画タイミング・パスで描画対象を特定するため）
 	/// </summary>
 	/// <param name="materials"></param>
 	void SetUp(const SetupData& materials);
@@ -54,12 +54,14 @@ public:
 private:
 
 	/// <summary>
-	/// すでに登録した描画タイミングかチェック
+	/// マテリアルの描画先が指定したタイミング・パスと一致するかチェック
+	/// パスの種類を区別しないタイミングではタイミングだけを比較する
 	/// </summary>
-	/// <param name="timing">すでに登録したタイミング</param>
-	/// <param name="check">チェックするタイミング</param>
+	/// <param name="material"></param>
+	/// <param name="timing">描画タイミング</param>
+	/// <param name="passType">パスの種類</param>
 	/// <returns></returns>
-	bool IsRegisted(const std::vector<Material::RenderingTiming>& timing, UINT check);
+	static bool IsRenderedIn(Material& material, UINT timing, UINT passType);
 
 public:
 
@@ -71,11 +73,12 @@ public:
 	std::vector<Material::MaterialInstanceData> GetMaterialInstances(UINT mesh) { return Materials.contains(mesh) ? Materials[mesh] : std::vector<Material::MaterialInstanceData>(); }
 
 	/// <summary>
-	/// 指定したタイミングで描画されるマテリアルインスタンスを取得
+	/// 指定したタイミング・パスで描画されるマテリアルインスタンスを取得
 	/// </summary>
-	/// <param name="timing"></param>
+	/// <param name="timing">描画タイミング</param>
+	/// <param name="passType">パスの種類</param>
 	/// <returns></returns>
-	std::vector<MeshMaterialInfo> GetRenderingMaterial(UINT timing);
+	std::vector<MeshMaterialInfo> GetRenderingMaterial(UINT timing, UINT passType);
 
 private:
 

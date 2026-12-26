@@ -183,6 +183,9 @@
     <ClCompile Include="System\Rendering\Pass\DepthNormalPass.cpp">
       <Filter>System\Rendering\Pass</Filter>
     </ClCompile>
+    <ClCompile Include="System\Rendering\Pass\DepthNormalPassBase.cpp">
+      <Filter>System\Rendering\Pass</Filter>
+    </ClCompile>
     <ClCompile Include="System\Rendering\Pass\RenderingPass.cpp">
       <Filter>System\Rendering\Pass</Filter>
     </ClCompile>
@@ -339,6 +342,9 @@
       <Filter>System\Rendering\Pass</Filter>
     </ClInclude>
     <ClInclude Include="System\Rendering\Pass\DepthNormalPass.h">
+      <Filter>System\Rendering\Pass</Filter>
+    </ClInclude>
+    <ClInclude Include="System\Rendering\Pass\DepthNormalPassBase.h">
       <Filter>System\Rendering\Pass</Filter>
     </ClInclude>
     <ClInclude Include="System\Rendering\Pass\RenderingPass.h">

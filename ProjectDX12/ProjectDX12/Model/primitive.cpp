@@ -15,7 +15,7 @@ void Primitive::Rendering()
 	RenderingEngine* engine = SceneManager::GetRenderingEngine();
 	assert(engine);
 	Material::RenderingTiming current = engine->GetCurrentRenderingTiming();
-	std::vector<MaterialRegistry::MeshMaterialInfo> infos = pMaterialRegistry->GetRenderingMaterial(current);
+	std::vector<MaterialRegistry::MeshMaterialInfo> infos = pMaterialRegistry->GetRenderingMaterial(current, engine->GetCurrentRenderingPassType());
 	
 	for (auto&& info : infos)
 	{

@@ -207,6 +207,7 @@
     <ClCompile Include="System\Rendering\ConstantBuffer\ConstantWVP.cpp" />
     <ClCompile Include="System\Rendering\Pass\CustomDepthNormalPass.cpp" />
     <ClCompile Include="System\Rendering\Pass\DepthNormalPass.cpp" />
+    <ClCompile Include="System\Rendering\Pass\DepthNormalPassBase.cpp" />
     <ClCompile Include="System\Rendering\Pass\RenderingPass.cpp" />
     <ClCompile Include="System\Rendering\Pass\ShadowPass.cpp" />
     <ClCompile Include="System\Rendering\Pipeline\DescriptorHeap.cpp" />
@@ -261,6 +262,7 @@
     <ClInclude Include="System\Rendering\GlobalResourceKey.h" />
     <ClInclude Include="System\Rendering\Pass\CustomDepthNormalPass.h" />
     <ClInclude Include="System\Rendering\Pass\DepthNormalPass.h" />
+    <ClInclude Include="System\Rendering\Pass\DepthNormalPassBase.h" />
     <ClInclude Include="System\Rendering\Pass\RenderingPass.h" />
     <ClInclude Include="System\Rendering\Pass\ShadowPass.h" />
     <ClInclude Include="System\Rendering\Pipeline\DescriptorHeap.h" />

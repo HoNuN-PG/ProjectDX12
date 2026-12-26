@@ -143,6 +143,7 @@ private:
 	std::vector<RenderingInfo> DeferredObjects;		// ディファードライティングオブジェクト
 	std::vector<RenderingInfo> ForwardObjects;		// フォワードライティングオブジェクト
 	std::unique_ptr<PostProcess> ObjectPostProcess;	// オブジェクト描画後のポストプロセス
+	std::vector<RenderingInfo> CanvasObjects;		// キャンバスオブジェクト
 	std::unique_ptr<PostProcess> CanvasPostProcess;	// キャンバス描画後のポストプロセス
 
 	// ====================
@@ -197,6 +198,12 @@ public:
 	/// <returns></returns>
 	std::vector<DXGI_FORMAT> GetPassFormat(UINT timing, UINT type);
 
+	/// <summary>
+	/// 描画先をパスの種類で区別するタイミングか
+	/// falseのタイミングは描画先が１つに決まっているためパスの種類は見ない
+	/// </summary>
+	static bool IsPassTypeUsed(UINT timing);
+
 private:
 
 	// 描画タイミングとパスの種類からパスを検索（見つからなければnullptr）
@@ -217,10 +224,13 @@ private:
 public:
 
 	Material::RenderingTiming GetCurrentRenderingTiming() { return CurrentRenderingTiming; }
+	// 描画中のパスの種類（IsPassTypeUsedがtrueのタイミングでのみ有効）
+	UINT GetCurrentRenderingPassType() { return CurrentRenderingPassType; }
 
 private:
 
 	Material::RenderingTiming CurrentRenderingTiming;
+	UINT CurrentRenderingPassType = RenderingPass::None;
 
 private:
 
@@ -233,6 +243,7 @@ private:
 	void ForwardRendering();
 	void TranslucentDepthNormalRendering();
 	void ObjectPostProcessRendering();
+	void CanvasRendering();
 	void CanvasPostProcessRendering();
 	void DebugViewRendering();
 

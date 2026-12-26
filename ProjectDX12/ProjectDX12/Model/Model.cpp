@@ -100,7 +100,7 @@ void Model::Rendering()
 	RenderingEngine* engine = SceneManager::GetRenderingEngine();
 	assert(engine);
 	Material::RenderingTiming current = engine->GetCurrentRenderingTiming();
-	std::vector<MaterialRegistry::MeshMaterialInfo> infos = pMaterialRegistry->GetRenderingMaterial(current); // 現在の描画タイミングで描画するマテリアルを取得
+	std::vector<MaterialRegistry::MeshMaterialInfo> infos = pMaterialRegistry->GetRenderingMaterial(current, engine->GetCurrentRenderingPassType()); // 現在の描画タイミング・パスで描画するマテリアルを取得
 
 	for(auto&& info : infos)
 	{
@@ -214,7 +214,7 @@ void MeshletModel::Rendering()
 	RenderingEngine* engine = SceneManager::GetRenderingEngine();
 	assert(engine);
 	Material::RenderingTiming current = engine->GetCurrentRenderingTiming();
-	std::vector<MaterialRegistry::MeshMaterialInfo> infos = pMaterialRegistry->GetRenderingMaterial(current); // 現在の描画タイミングで描画するマテリアルを取得
+	std::vector<MaterialRegistry::MeshMaterialInfo> infos = pMaterialRegistry->GetRenderingMaterial(current, engine->GetCurrentRenderingPassType()); // 現在の描画タイミング・パスで描画するマテリアルを取得
 
 	for (auto&& info : infos)
 	{
