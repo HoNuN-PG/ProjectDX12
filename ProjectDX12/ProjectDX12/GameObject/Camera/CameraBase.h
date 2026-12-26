@@ -27,9 +27,8 @@ public:
 	// メインカメラのパラメータ
 public:
 
-	void SetIsMain(bool main) { m_IsMain = main; }
+	void SetIsMain(bool main) { m_IsMain = main; SetMainParam(); }
 
-	static DirectX::XMFLOAT4X4 GetMainViewProjectionInvMatrix();
 	static std::vector<DirectX::XMFLOAT4> GetMainFrustumPlanes();
 	static float GetViewAngle() { return DirectX::XMConvertToRadians(VIEW_ANGLE); }
 	static float GetAspect() { return (float)WINDOW_WIDTH / WINDOW_HEIGHT; }
@@ -51,9 +50,35 @@ public:
 	static DirectX::XMFLOAT4X4 m_MainProjMatrix;
 
 	// ===========================================
+	// 操作
+public:
+
+	/// <summary>
+	/// 入力で操作するかの設定（操作しないカメラは位置と向きを保つ）
+	/// </summary>
+	void SetIsActive(bool active) { m_IsActive = active; }
+	/// <summary>
+	/// 他のカメラの位置と向きをコピー
+	/// </summary>
+	void CopyView(const CameraBase& src);
+
+protected:
+
+	bool m_IsActive = false;
+
+	// ===========================================
 	// カメラのパラメータ
 public:
 
+	/// <summary>
+	/// ビュー・プロジェクション行列（転置していないので、シェーダーに渡す直前で転置する）
+	/// </summary>
+	const DirectX::XMFLOAT4X4& GetViewMatrix() const { return m_ViewMatrix; }
+	const DirectX::XMFLOAT4X4& GetProjMatrix() const { return m_ProjMatrix; }
+	/// <summary>
+	/// ビュープロジェクション行列の逆行列（転置していないので、シェーダーに渡す直前で転置する）
+	/// </summary>
+	DirectX::XMFLOAT4X4 GetViewProjectionInvMatrix() const;
 	DirectX::XMFLOAT3 GetPosition() 
 	{ 
 		return m_Position; 

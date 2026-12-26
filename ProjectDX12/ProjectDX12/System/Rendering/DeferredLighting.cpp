@@ -80,7 +80,10 @@ void DeferredLighting::Draw(D3D12_GPU_DESCRIPTOR_HANDLE normal, D3D12_GPU_DESCRI
 		pResource->GetGlobalConstantBufferResource(GlobalConstantBufferResourceKey::Camera).hCPU,
 		D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV
 	);
-	Params[2]->Write(&vpInv);
+	// 定数バッファに渡す直前で転置する
+	DirectX::XMFLOAT4X4 vpInvT;
+	DirectX::XMStoreFloat4x4(&vpInvT, DirectX::XMMatrixTranspose(DirectX::XMLoadFloat4x4(&vpInv)));
+	Params[2]->Write(&vpInvT);
 
 	// 各種オブジェクトをバインド
 	ID3D12DescriptorHeap* heaps[] =

@@ -14,7 +14,7 @@ Texture::Texture(Description desc)
 		DirectX::TexMetadata info;
 		DirectX::ScratchImage image;
 		HRESULT hr = LoadTexture(desc.fileName, &info, &image);
-		if (FAILED(hr)) { return; }
+		if (FAILED(hr)) { CreateNullTexture(desc); return; }
 
 		// リソース作成
 		D3D12_HEAP_PROPERTIES texProp	= {};
@@ -43,7 +43,7 @@ Texture::Texture(Description desc)
 			nullptr, 
 			IID_PPV_ARGS(Resource.GetAddressOf())
 		);
-		if (FAILED(hr)) { return; }
+		if (FAILED(hr)) { CreateNullTexture(desc); return; }
 
 		for (size_t mip = 0; mip < info.mipLevels; ++mip)
 		{
@@ -72,7 +72,7 @@ Texture::Texture(Description desc)
 		// テクスチャロード
 		DirectX::ResourceUploadBatch upload(GetDevice());
 		upload.Begin();
-		DirectX::CreateDDSTextureFromFile(
+		HRESULT hr = DirectX::CreateDDSTextureFromFile(
 			GetDevice(), 
 			upload, 
 			wPath, 
@@ -80,6 +80,7 @@ Texture::Texture(Description desc)
 		);
 		auto finish = upload.End(GetCommandQueue());
 		finish.wait();
+		if (FAILED(hr)) { CreateNullTexture(desc); return; }
 
 		// シェーダーリソースビューの作成
 		D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
@@ -97,3 +98,19 @@ Texture::Texture(Description desc)
 Texture::~Texture()
 {
 }
+
+void Texture::CreateNullTexture(const Description& desc)
+{
+	MessageBoxA(nullptr, desc.fileName, "Texture Load Error", MB_OK);
+
+	Resource.Reset();
+	D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
+	srvDesc.Format					= DXGI_FORMAT_R8G8B8A8_UNORM;
+	srvDesc.ViewDimension			= D3D12_SRV_DIMENSION_TEXTURE2D;
+	srvDesc.Shader4ComponentMapping	= D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+	srvDesc.Texture2D.MipLevels		= 1;
+
+	Handle = desc.pHeap->Allocate();
+	GetDevice()->CreateShaderResourceView(nullptr, &srvDesc, Handle.hCPU);
+}
+

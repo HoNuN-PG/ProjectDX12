@@ -21,6 +21,7 @@ HRESULT SceneBase::InitBase()
 	{
 		MainCamera = AddGameObject<CameraDebug>(Layer::Camera);
 		MainCamera->SetIsMain(true);
+		MainCamera->SetIsActive(true);
 		DebugCamera = AddGameObject<CameraDebug>(Layer::Camera);
 		Light = AddGameObject<LightBase>(Layer::Environment);
 		pEngine->SetCamera(MainCamera.get(), MainCamera.get());
@@ -106,12 +107,16 @@ void SceneBase::UpdateDebugCamera()
 	// Shiftを押している間は視錐台確認用のカメラで描画する（カリングや影はメインカメラのまま）
 	if (Input::GetKeyTrigger(VK_SHIFT))
 	{
-		MainCamera->SetIsMain(false);
+		// メインカメラの視点から始めて、デバッグカメラだけを動かす
+		DebugCamera->CopyView(*MainCamera);
+		MainCamera->SetIsActive(false);
+		DebugCamera->SetIsActive(true);
 		pEngine->SetCamera(MainCamera.get(), DebugCamera.get());
 	}
 	else if (Input::GetKeyRelease(VK_SHIFT))
 	{
-		MainCamera->SetIsMain(true);
+		DebugCamera->SetIsActive(false);
+		MainCamera->SetIsActive(true);
 		pEngine->SetCamera(MainCamera.get(), MainCamera.get());
 	}
 }

@@ -45,8 +45,8 @@ void CameraDebug::Init()
 
 void CameraDebug::Update()
 {
-	// マウス入力
-	if (!Input::GetKeyPress(VK_RBUTTON))
+	// マウス入力（操作対象でなければ動かさない）
+	if (!m_IsActive || !Input::GetKeyPress(VK_RBUTTON))
 	{
 		GetCursorPos(&m_oldPos);
 		return;
@@ -123,7 +123,6 @@ void CameraDebug::ProcDCC(Argument& arg)
 		DirectX::XMLoadFloat3(&m_Target),
 		XMLoadFloat3(&m_Up)
 	);
-	view = DirectX::XMMatrixTranspose(view); // DXは行優先・HLSLは列優先なので転置して元に戻るようにしておく（プロジェクションマトリクスも同様）
 	DirectX::XMStoreFloat4x4(&m_ViewMatrix, view);
 
 	DirectX::XMMATRIX proj = DirectX::XMMatrixPerspectiveFovLH(
@@ -132,6 +131,5 @@ void CameraDebug::ProcDCC(Argument& arg)
 		(float)CAM_NEAR,
 		(float)CAM_FAR
 	);
-	proj = DirectX::XMMatrixTranspose(proj);
 	DirectX::XMStoreFloat4x4(&m_ProjMatrix, proj);
 }

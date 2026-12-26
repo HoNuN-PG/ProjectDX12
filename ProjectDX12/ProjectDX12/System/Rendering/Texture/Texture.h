@@ -25,6 +25,13 @@ public:
 
 private:
 
+	/// <summary>
+	/// 読み込み失敗時の処理（シェーダーから参照されても安全なnullのSRVを作成する）
+	/// </summary>
+	void CreateNullTexture(const Description& desc);
+
+private:
+
 	ComPtr<ID3D12Resource>	Resource;	// テクスチャリソース
 	DescriptorHeap::Handle	Handle;
 

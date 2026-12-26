@@ -104,6 +104,12 @@ void Model::Rendering()
 
 	for(auto&& info : infos)
 	{
+		// 読み込みに失敗した、またはモデルに無いメッシュは描画しない
+		if (info.meshIdx >= pMesh.size())
+		{
+			continue;
+		}
+
 		// マテリアル設定
 		info.material->WriteWVP(CalcConstantWVP::Calc3DMatrix(Owner->GetWorldMatrix()), info.materialInstanceIdx);
 		info.material->Bind(info.materialInstanceIdx);
@@ -212,6 +218,12 @@ void MeshletModel::Rendering()
 
 	for (auto&& info : infos)
 	{
+		// 読み込みに失敗した、またはモデルに無いメッシュは描画しない
+		if (info.meshIdx >= pMesh.size())
+		{
+			continue;
+		}
+
 		// マテリアル設定
 		info.material->WriteWVP(CalcConstantWVP::Calc3DMatrix(Owner->GetWorldMatrix()), info.materialInstanceIdx);
 		info.material->WriteMeshletCount(pMesh[info.meshIdx]->GetMeshletCount());

@@ -36,17 +36,18 @@ HRESULT InitDirectX(HWND hWnd, UINT width, UINT height, bool fullscreen)
 #ifdef _DEBUG
 	hr = CreateDXGIFactory2(DXGI_CREATE_FACTORY_DEBUG, IID_PPV_ARGS(g_pFactory.ReleaseAndGetAddressOf()));
 #else
-	hr = CreateDXGIFactory1(IID_PPV_ARGS(&g_pFactory));
+	hr = CreateDXGIFactory1(IID_PPV_ARGS(g_pFactory.ReleaseAndGetAddressOf()));
 #endif
 	if (FAILED(hr)) { return hr; }
 	
-	// デバイス作成
+	// アダプターを列挙
 	Microsoft::WRL::ComPtr<IDXGIAdapter1> adapter;
 	hr = g_pFactory->EnumAdapterByGpuPreference(
 		0,
 		DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE,
 		IID_PPV_ARGS(&adapter)
 	);
+	// デバイス作成
 	if (SUCCEEDED(hr))
 	{
 		D3D_FEATURE_LEVEL featureLevels[] =
@@ -144,7 +145,7 @@ HRESULT InitDirectX(HWND hWnd, UINT width, UINT height, bool fullscreen)
 	if (FAILED(hr)) { return hr; }
 	g_pCmdList->Close();
 
-	// ディスクリプタヒープ
+	// バックバッファディスクリプタヒープ
 	D3D12_DESCRIPTOR_HEAP_DESC rtvDHDesc = {};
 	rtvDHDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
 	rtvDHDesc.NumDescriptors = BACKBUFFER_COUNT;

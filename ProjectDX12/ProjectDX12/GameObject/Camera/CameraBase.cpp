@@ -26,11 +26,22 @@ void CameraBase::SetMainParam()
 	m_MainProjMatrix = m_ProjMatrix;
 }
 
-DirectX::XMFLOAT4X4 CameraBase::GetMainViewProjectionInvMatrix()
+void CameraBase::CopyView(const CameraBase& src)
+{
+	m_Position = src.m_Position;
+	m_Target = src.m_Target;
+	m_Up = src.m_Up;
+	m_ViewMatrix = src.m_ViewMatrix;
+	m_ProjMatrix = src.m_ProjMatrix;
+	SetPosition(m_Position);
+	SetMainParam();
+}
+
+DirectX::XMFLOAT4X4 CameraBase::GetViewProjectionInvMatrix() const
 {
 	DirectX::XMMATRIX vpInv;
-	DirectX::XMMATRIX vM = DirectX::XMLoadFloat4x4(&m_MainViewMatrix);
-	DirectX::XMMATRIX pM = DirectX::XMLoadFloat4x4(&m_MainProjMatrix);
+	DirectX::XMMATRIX vM = DirectX::XMLoadFloat4x4(&m_ViewMatrix);
+	DirectX::XMMATRIX pM = DirectX::XMLoadFloat4x4(&m_ProjMatrix);
 	vpInv = DirectX::XMMatrixMultiply(vM, pM);
 	vpInv = DirectX::XMMatrixInverse(nullptr, vpInv);
 
@@ -64,7 +75,7 @@ std::vector<DirectX::XMFLOAT4> CameraBase::GetMainFrustumPlanes()
 	// カメラ空間の平面をワールド空間の平面へ変換
 	// ワールドの点 p_w はビュー行列でカメラ空間に移る（p_c = p_w * View）ので、
 	// P_c・p_c = P_c・(p_w * View) = (P_c * transpose(View))・p_w となり、ワールド空間の平面は P_w = P_c * transpose(View)
-	// m_MainViewMatrix はシェーダー用に転置済み（= transpose(View)）で保持しているので、そのまま XMPlaneTransform に渡せる
+	// XMPlaneTransform には transpose(View) を渡す
 	// ==========
 	// ・P_c(平面）=vFrustum（変換前）
 	// ・p_c=p_w(ワールド空間の点)*View
@@ -73,7 +84,7 @@ std::vector<DirectX::XMFLOAT4> CameraBase::GetMainFrustumPlanes()
 	// ・距離はどの空間でも変わらない
 	// ・平面と点の4次元の内積は平面からの符号付距離
 	// ==========
-	DirectX::XMMATRIX mPlaneToWorld = DirectX::XMLoadFloat4x4(&m_MainViewMatrix);
+	DirectX::XMMATRIX mPlaneToWorld = DirectX::XMMatrixTranspose(DirectX::XMLoadFloat4x4(&m_MainViewMatrix));
 	for (int i = 0; i < 6; ++i)
 	{
 		vFrustum[i] = DirectX::XMPlaneTransform(vFrustum[i], mPlaneToWorld);

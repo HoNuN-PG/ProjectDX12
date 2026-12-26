@@ -15,7 +15,7 @@ float3 CalcWorldPosFromUVZ(float2 uv, float zInProjectionSpace, float4x4 mViewPr
     screenPos.z = zInProjectionSpace;
 
 	// 射影空間変換逆行列からワールド座標を計算
-    float4 worldPos = mul(mViewProjInv, float4(screenPos, 1.0f));
+    float4 worldPos = mul(float4(screenPos, 1.0f), mViewProjInv);
     worldPos.xyz /= worldPos.w;
     return worldPos.xyz;
 }

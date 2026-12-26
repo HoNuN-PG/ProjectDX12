@@ -56,7 +56,7 @@ HRESULT SceneSandBoxDX12::Init()
 	std::shared_ptr<M_OpaqueSimpleShadowMaps> leaf_shadow_map = std::make_shared<M_OpaqueSimpleShadowMaps>();
 	{
 		desc.CullMode = D3D12_CULL_MODE_NONE;
-		desc.DepthTest = FALSE;
+		desc.DepthTest = TRUE;
 
 		Material::Initialize(leaf_shadow_map, desc);
 		leaf_shadow_map->AddTexture("../game/assets/model/tree/T_Leaves_Round_01_C.dds");

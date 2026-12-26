@@ -346,7 +346,7 @@ void RenderingEngine::DeferredLightingRendering()
 	pDeferredLighting->Draw(
 		ODepthNormalPass->GetTextureSRV(OpaqueDepthNormalPass::NormalTexture).hGPU,
 		ODepthNormalPass->GetTextureSRV(OpaqueDepthNormalPass::DepthTexture).hGPU,
-		CameraBase::GetMainViewProjectionInvMatrix()
+		pRenderCamera->GetViewProjectionInvMatrix()
 	);
 }
 

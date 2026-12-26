@@ -27,7 +27,7 @@ public:
 	/// </summary>
 	/// <param name="normal">法線テクスチャのSRV（RenderingResourceの描画用ヒープ内）</param>
 	/// <param name="depth">深度テクスチャのSRV（RenderingResourceの描画用ヒープ内）</param>
-	/// <param name="vpInv">ビュープロジェクション行列の逆行列</param>
+	/// <param name="vpInv">ビュープロジェクション行列の逆行列（転置していないもの）</param>
 	void Draw(D3D12_GPU_DESCRIPTOR_HANDLE normal, D3D12_GPU_DESCRIPTOR_HANDLE depth, const DirectX::XMFLOAT4X4& vpInv);
 
 private:
