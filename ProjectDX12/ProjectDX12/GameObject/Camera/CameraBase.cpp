@@ -61,15 +61,16 @@ std::vector<DirectX::XMFLOAT4> CameraBase::GetMainFrustumPlanes()
 	float fov = GetViewAngle();
 	frustum[0] = { 0,-cosf(fov / 2.0f),sinf(fov / 2.0f),0 };				// 上
 	frustum[1] = { 0, cosf(fov / 2.0f),sinf(fov / 2.0f),0 };				// 下
-	frustum[2] = { cosf(fov / 2.0f),0,GetAspect() * sinf(fov / 2.0f),0 };	// 左 // 正規化する必要がある
-	frustum[3] = { -cosf(fov / 2.0f),0,GetAspect() * sinf(fov / 2.0f),0 };	// 右 // 正規化する必要がある
+	frustum[2] = { cosf(fov / 2.0f),0,GetAspect() * sinf(fov / 2.0f),0 };	// 左
+	frustum[3] = { -cosf(fov / 2.0f),0,GetAspect() * sinf(fov / 2.0f),0 };	// 右
 	frustum[4] = { 0,0, 1,-CAM_NEAR }; // 前
 	frustum[5] = { 0,0,-1 ,CAM_FAR };  // 奥
 
 	DirectX::XMVECTOR vFrustum[6];
 	for (int i = 0; i < 6; ++i)
 	{
-		vFrustum[i] = DirectX::XMLoadFloat4(&frustum[i]);
+		// 平面との内積をそのまま距離として使えるように正規化する（左右の平面は長さが1ではない）
+		vFrustum[i] = DirectX::XMPlaneNormalize(DirectX::XMLoadFloat4(&frustum[i]));
 	}
 
 	// カメラ空間の平面をワールド空間の平面へ変換

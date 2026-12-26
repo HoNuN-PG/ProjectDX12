@@ -19,6 +19,12 @@ void Primitive::Rendering()
 	
 	for (auto&& info : infos)
 	{
+		// モデルに無いメッシュは描画しない
+		if (info.meshIdx >= pMesh.size())
+		{
+			continue;
+		}
+
 		// マテリアル設定
 		info.material->WriteWVP(CalcConstantWVP::Calc3DMatrix(Owner->GetWorldMatrix()), info.materialInstanceIdx);
 		info.material->Bind(info.materialInstanceIdx);

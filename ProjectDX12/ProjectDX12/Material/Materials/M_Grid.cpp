@@ -68,7 +68,10 @@ void M_Grid::Bind(UINT materialinstance)
 
 void M_GridShadow::Initialize(Description desc)
 {
-	// 定数バッファ
+	// 基底クラスのパラメータ（Params[0]～[2]）を先に作成する
+	M_ShadowRecieverBase::Initialize(desc);
+
+	// 定数バッファ（Params[3]）
 	{
 		ConstantBuffer::Description constant = {};
 		constant.pHeap = desc.pHeap;
@@ -118,7 +121,6 @@ void M_GridShadow::Initialize(Description desc)
 		rootsignature,
 		pipeline
 	);
-	M_ShadowRecieverBase::Initialize(desc);
 
 	GridParam.GridWidth = 0.05f;
 }
@@ -141,14 +143,17 @@ void M_GridShadow::Bind(UINT materialinstance)
 		Params[0]->GetHandle().hGPU,
 		Params[1]->GetHandle().hGPU,
 		Params[2]->GetHandle().hGPU,
-		Params[3]->GetHandle().hGPU,
+		Params[3]->GetHandle().hGPU, // GridParam
 	};
 	Material::BindBase(desc, _countof(desc));
 }
 
 void M_GridShadowVSM::Initialize(Description desc)
 {
-	// 定数バッファ
+	// 基底クラスのパラメータ（Params[0]～[2]）を先に作成する
+	M_ShadowVSMRecieverBase::Initialize(desc);
+
+	// 定数バッファ（Params[3]）
 	{
 		ConstantBuffer::Description constant = {};
 		constant.pHeap = desc.pHeap;
@@ -198,7 +203,6 @@ void M_GridShadowVSM::Initialize(Description desc)
 		rootsignature,
 		pipeline
 	);
-	M_ShadowVSMRecieverBase::Initialize(desc);
 
 	GridParam.GridWidth = 0.05f;
 }
@@ -221,7 +225,7 @@ void M_GridShadowVSM::Bind(UINT materialinstance)
 		Params[0]->GetHandle().hGPU,
 		Params[1]->GetHandle().hGPU,
 		Params[2]->GetHandle().hGPU,
-		Params[3]->GetHandle().hGPU,
+		Params[3]->GetHandle().hGPU, // GridParam
 	};
 	Material::BindBase(desc, _countof(desc));
 }

@@ -196,8 +196,8 @@ void M_ShadowRecieverBase::Initialize(Description desc)
 		constant.pHeap = desc.pHeap;
 		// Params
 		constant.size = sizeof(DirectX::XMFLOAT4X4);
-		Params.push_back(std::make_unique<ConstantBuffer>(constant));
-		Params.push_back(std::make_unique<ConstantBuffer>(constant));
+		Params.push_back(std::make_unique<ConstantBuffer>(constant)); // ƒJƒƒ‰
+		Params.push_back(std::make_unique<ConstantBuffer>(constant)); // ƒ‰ƒCƒg
 		constant.size = sizeof(ShadowParam::ShadowReceieverParam);
 		Params.push_back(std::make_unique<ConstantBuffer>(constant));
 	}

@@ -40,11 +40,15 @@ StructuredBuffer<CULL_DATA> CullData : register(t0);
 bool IsVisible(CULL_DATA CullData)
 {
     float4 center = mul(float4(CullData.BoundingSphere.xyz, 1.0f), WVP.World);
+
+    // 半径にワールド行列のスケールを反映（軸ごとに異なる場合は最大値を使う）
+    float3 scale = float3(length(WVP.World[0].xyz), length(WVP.World[1].xyz), length(WVP.World[2].xyz));
+    float radius = CullData.BoundingSphere.w * max(scale.x, max(scale.y, scale.z));
     
     for (int i = 0; i < 6; i++)
     {
         // 座標と平面の距離の計算
-        if (dot(center, CullInfo.planes[i]) < -CullData.BoundingSphere.w) return false;
+        if (dot(center, CullInfo.planes[i]) < -radius) return false;
     }
     
     return true;
