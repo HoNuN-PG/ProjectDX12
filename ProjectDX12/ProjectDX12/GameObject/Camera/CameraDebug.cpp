@@ -123,7 +123,7 @@ void CameraDebug::ProcDCC(Argument& arg)
 		DirectX::XMLoadFloat3(&m_Target),
 		XMLoadFloat3(&m_Up)
 	);
-	view = DirectX::XMMatrixTranspose(view);
+	view = DirectX::XMMatrixTranspose(view); // DXは行優先・HLSLは列優先なので転置して元に戻るようにしておく（プロジェクションマトリクスも同様）
 	DirectX::XMStoreFloat4x4(&m_ViewMatrix, view);
 
 	DirectX::XMMATRIX proj = DirectX::XMMatrixPerspectiveFovLH(

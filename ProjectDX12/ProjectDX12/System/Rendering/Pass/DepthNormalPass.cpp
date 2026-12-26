@@ -13,7 +13,7 @@ OpaqueDepthNormalPass::OpaqueDepthNormalPass(RenderingEngine& engine)
 	PassFormats[TextureType::DepthTexture] = DXGI_FORMAT_R32G32_FLOAT;
 	PassFormats[TextureType::NormalTexture] = DXGI_FORMAT_R8G8B8A8_UNORM;
 
-	DSV = pEngine->GetDSV();
+	DSV = pEngine->GetResource().GetDSV();
 }
 
 void OpaqueDepthNormalPass::Execute()

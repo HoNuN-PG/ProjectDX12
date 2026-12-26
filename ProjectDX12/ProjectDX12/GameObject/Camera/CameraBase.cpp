@@ -42,8 +42,8 @@ DirectX::XMFLOAT4X4 CameraBase::GetMainViewProjectionInvMatrix()
 
 std::vector<DirectX::XMFLOAT4> CameraBase::GetMainFrustumPlanes()
 {
-	// フラスタム平面の計算
-	// 平面の方程式について https://manabitimes.jp/math/679
+	// フラスタムの平面の計算
+	// 平面の方程式については https://manabitimes.jp/math/679 を参照
 	// 上下左右に関しては点（0,0,0)を通るのでD=0でよい（パラメータ的に正規化もされている）
 	// 前奥に関しては点（0,0,CAM_NEAR)と点（0,0,CAM_FAR)を通るのでD=-CAM_NEARとD=CAM_FARになる
 	DirectX::XMFLOAT4 frustum[6];
@@ -61,32 +61,22 @@ std::vector<DirectX::XMFLOAT4> CameraBase::GetMainFrustumPlanes()
 		vFrustum[i] = DirectX::XMLoadFloat4(&frustum[i]);
 	}
 
-	// カメラ空間からワールド空間への変換
-	DirectX::XMFLOAT3 z = 
-	{
-		m_MainTarget.x - m_MainPosition.x,
-		m_MainTarget.y - m_MainPosition.y,
-		m_MainTarget.z - m_MainPosition.z
-	};
-	z = DXFL::Normalize(z);
-	DirectX::XMFLOAT3 x = DXFL::Cross(m_MainUp,z);
-	x = DXFL::Normalize(x);
-	DirectX::XMFLOAT3 y = DXFL::Cross(z, x);
-	y = DXFL::Normalize(y);
-
-	// ワールド変換行列
-	DirectX::XMFLOAT4X4 world;
-	DirectX::XMStoreFloat4x4(&world, DirectX::XMMatrixIdentity());
-	world._11 = x.x; world._12 = x.y; world._13 = x.z;
-	world._21 = y.x; world._22 = y.y; world._23 = y.z;
-	world._31 = z.x; world._32 = z.y; world._33 = z.z;
-	world._41 = m_MainPosition.x; world._42 = m_MainPosition.y; world._43 = m_MainPosition.z;
-	DirectX::XMMATRIX mW = DirectX::XMLoadFloat4x4(&world);
-	mW = DirectX::XMMatrixInverse(nullptr, mW); // カメラ空間→ワールド空間へ戻す（ワールド変換を打ち消す）ため逆行列を作成
-	mW = DirectX::XMMatrixTranspose(mW);
+	// カメラ空間の平面をワールド空間の平面へ変換
+	// ワールドの点 p_w はビュー行列でカメラ空間に移る（p_c = p_w * View）ので、
+	// P_c・p_c = P_c・(p_w * View) = (P_c * transpose(View))・p_w となり、ワールド空間の平面は P_w = P_c * transpose(View)
+	// m_MainViewMatrix はシェーダー用に転置済み（= transpose(View)）で保持しているので、そのまま XMPlaneTransform に渡せる
+	// ==========
+	// ・P_c(平面）=vFrustum（変換前）
+	// ・p_c=p_w(ワールド空間の点)*View
+	// ・transpose(View)=mPlaneToWorld
+	// ・P_w=vFrustum(変換後）
+	// ・距離はどの空間でも変わらない
+	// ・平面と点の4次元の内積は平面からの符号付距離
+	// ==========
+	DirectX::XMMATRIX mPlaneToWorld = DirectX::XMLoadFloat4x4(&m_MainViewMatrix);
 	for (int i = 0; i < 6; ++i)
 	{
-		vFrustum[i] = DirectX::XMPlaneTransform(vFrustum[i], mW);
+		vFrustum[i] = DirectX::XMPlaneTransform(vFrustum[i], mPlaneToWorld);
 	}
 
 	std::vector<DirectX::XMFLOAT4> planes;

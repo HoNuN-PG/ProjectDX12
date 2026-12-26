@@ -14,6 +14,7 @@
 #include "System/Rendering/Pipeline/DescriptorHeap.h"
 #include "System/Rendering/Texture/DepthStencil.h"
 #include "System/Rendering/Texture/RenderTarget.h"
+#include "System/Rendering/RenderingResource.h"
 #include "System/Rendering/Volume/PostProcess.h"
 
 class GameObject;
@@ -34,68 +35,28 @@ public:
 	void Draw();
 
 	// ====================
+	// リソース（実体はRenderingResourceが管理する）
+public:
+
+	RenderingResource& GetResource() { return Resource; }
+
+private:
+
+	RenderingResource Resource;	// 他のメンバがヒープを参照するため先頭で宣言する（最後に破棄される）
+
+	// ====================
 	// Utillity
 public:
 
-	static void CopyTexture(D3D12_CPU_DESCRIPTOR_HANDLE src, D3D12_CPU_DESCRIPTOR_HANDLE dest);
 	Copy* GetCopy() { return pCopy.get(); }
 	Gauss* GetGauss() { return pGauss.get(); }
 
 private:
 
-	std::unique_ptr<MeshBuffer>	pScreen;	// 全画面描画用の四角形（Copy・Gauss・ポストプロセスで共有するため先に宣言する）
-	std::unique_ptr<Copy>	pCopy;	// テクスチャのコピー処理
+	std::unique_ptr<MeshBuffer>	pScreen; // 全画面描画用の四角形（Copy・Gauss・ポストプロセスで共有するため先に宣言する）
+	std::unique_ptr<Copy>	pCopy; // テクスチャのコピー処理
 	std::unique_ptr<Gauss>	pGauss;	// ガウスぼかし処理（Copyクラスを使用する）
 
-	// ====================
-	// 描画ヒープ
-public:
-
-	DescriptorHeap* GeStagingHeap() { return pStagingHeap.get(); }
-	DescriptorHeap* GetHeap() { return pHeap.get(); }
-	DescriptorHeap* GetRTVHeap() { return pRTVHeap.get(); }
-
-private:
-
-	std::unique_ptr<DescriptorHeap> pStagingHeap;
-	std::unique_ptr<DescriptorHeap> pHeap;
-	std::unique_ptr<DescriptorHeap>	pRTVHeap;
-	std::unique_ptr<DescriptorHeap>	pDSVHeap;
-
-	// ディスクリプタヒープの最大数
-	static constexpr UINT STAGING_HEAP_SIZE	= 256;
-	static constexpr UINT HEAP_SIZE			= 256;
-	static constexpr UINT RTV_HEAP_SIZE		= 64;
-	static constexpr UINT DSV_HEAP_SIZE		= 32;
-
-	// ====================
-	// グローバルリソース
-public:
-
-	// グローバル定数バッファ
-	DescriptorHeap::Handle GetGlobalConstantBufferResource(UINT key);
-	void WriteGlobalConstantBufferResource(UINT key, void* data);
-	// グローバルテクスチャ
-	RenderTarget* GetGlobalStagingRenderTarget(UINT key);
-	void CopyGlobalTexture(D3D12_CPU_DESCRIPTOR_HANDLE dest, UINT key);
-
-private:
-
-	std::unordered_map<UINT, std::unique_ptr<ConstantBuffer>> GlobalConstantBuffer;
-	std::unordered_map<UINT, std::unique_ptr<RenderTarget>> GlobalTextureStaging;
-	std::unordered_map<UINT, DescriptorHeap::Handle> GlobalTextureSRV; // シェーダーから参照するSRV（ステージングのSRVをコピーしたもの）
-	std::unordered_map<UINT, DXGI_FORMAT> GlobalTextureFormat;
-
-	// ====================
-	// リソース
-public:
-
-	DepthStencil* GetDSV() { return DSV.get(); }
-
-private:
-
-	std::unique_ptr<DepthStencil> DSV;
-	
 	// ====================
 	// 環境オブジェクト
 public:
@@ -211,7 +172,7 @@ public:
 		if (RenderingPasses[timing].contains(passType)) 
 			return;
 		RenderingPasses[timing][passType] = std::make_unique<T>(*this);
-		RenderingPasses[timing][passType]->Init(pRTVHeap.get(), pStagingHeap.get(), pHeap.get(), pDSVHeap.get());
+		RenderingPasses[timing][passType]->Init(Resource.GetRTVHeap(), Resource.GetStagingHeap(), Resource.GetHeap(), Resource.GetDSVHeap());
 	}
 
 	template<typename T>

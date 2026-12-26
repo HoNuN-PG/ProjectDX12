@@ -74,13 +74,13 @@ void M_SimpleShadowMaps::Bind(UINT materialinstance)
 	WriteParams(
 		(UINT)1, 
 		0,
-		engine->GetGlobalConstantBufferResource(GlobalConstantBufferResourceKey::Light).hCPU, 
+		engine->GetResource().GetGlobalConstantBufferResource(GlobalConstantBufferResourceKey::Light).hCPU, 
 		D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV
 	);
 	WriteParams(
 		(UINT)1, 
 		1 + cascade,
-		engine->GetGlobalConstantBufferResource(GlobalConstantBufferResourceKey::ShadowMaps1 + cascade).hCPU, 
+		engine->GetResource().GetGlobalConstantBufferResource(GlobalConstantBufferResourceKey::ShadowMaps1 + cascade).hCPU, 
 		D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV
 	);
 
@@ -166,13 +166,13 @@ void M_OpaqueSimpleShadowMaps::Bind(UINT materialinstance)
 	WriteParams(
 		(UINT)1, 
 		0,
-		engine->GetGlobalConstantBufferResource(GlobalConstantBufferResourceKey::Light).hCPU, 
+		engine->GetResource().GetGlobalConstantBufferResource(GlobalConstantBufferResourceKey::Light).hCPU, 
 		D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV
 	);
 	WriteParams(
 		(UINT)1, 
 		1 + cascade,
-		engine->GetGlobalConstantBufferResource(GlobalConstantBufferResourceKey::ShadowMaps1 + cascade).hCPU, 
+		engine->GetResource().GetGlobalConstantBufferResource(GlobalConstantBufferResourceKey::ShadowMaps1 + cascade).hCPU, 
 		D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV
 	);
 	Params[1 + ShadowParam::CASCADE_COUNT]->Write(&common);
@@ -217,13 +217,13 @@ void M_ShadowRecieverBase::Bind(UINT materialinstance)
 	WriteParams(
 		(UINT)2, 
 		0,
-		engine->GetGlobalConstantBufferResource(GlobalConstantBufferResourceKey::Camera).hCPU, 
+		engine->GetResource().GetGlobalConstantBufferResource(GlobalConstantBufferResourceKey::Camera).hCPU, 
 		D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV
 	);
 	WriteParams(
 		(UINT)1, 
 		2,
-		engine->GetGlobalConstantBufferResource(GlobalConstantBufferResourceKey::ShadowReciever).hCPU, 
+		engine->GetResource().GetGlobalConstantBufferResource(GlobalConstantBufferResourceKey::ShadowReciever).hCPU, 
 		D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV
 	);
 
@@ -262,13 +262,13 @@ void M_ShadowVSMRecieverBase::Bind(UINT materialinstance)
 	WriteParams(
 		(UINT)2, 
 		0,
-		engine->GetGlobalConstantBufferResource(GlobalConstantBufferResourceKey::Camera).hCPU, 
+		engine->GetResource().GetGlobalConstantBufferResource(GlobalConstantBufferResourceKey::Camera).hCPU, 
 		D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV
 	);
 	WriteParams(
 		(UINT)1, 
 		2,
-		engine->GetGlobalConstantBufferResource(GlobalConstantBufferResourceKey::ShadowReciever).hCPU, 
+		engine->GetResource().GetGlobalConstantBufferResource(GlobalConstantBufferResourceKey::ShadowReciever).hCPU, 
 		D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV
 	);
 

@@ -24,89 +24,8 @@ RenderingEngine::~RenderingEngine() = default;
 
 void RenderingEngine::Init()
 {
-	// グローバル定数バッファディスクリプタヒープ
-	{
-		DescriptorHeap::Description desc = {};
-		desc.heapType = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
-		desc.staging = TRUE;
-		desc.num = STAGING_HEAP_SIZE;
-		pStagingHeap = std::make_unique<DescriptorHeap>(desc);
-	}
-	// グローバルディスクリプタヒープ
-	{
-		DescriptorHeap::Description desc = {};
-		desc.heapType = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
-		desc.num = HEAP_SIZE;
-		pHeap = std::make_unique<DescriptorHeap>(desc);
-	}
-	// ディスクリプターヒープ(レンダーターゲット)
-	{
-		DescriptorHeap::Description desc = {};
-		desc.heapType = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
-		desc.num = RTV_HEAP_SIZE;
-		pRTVHeap = std::make_unique<DescriptorHeap>(desc);
-	}
-	// ディスクリプタヒープ（深度バッファ)
-	{
-		DescriptorHeap::Description desc = {};
-		desc.heapType = D3D12_DESCRIPTOR_HEAP_TYPE_DSV;
-		desc.num = DSV_HEAP_SIZE;
-		pDSVHeap = std::make_unique<DescriptorHeap>(desc);
-	}
-	// グローバル定数バッファリソース
-	{
-		ConstantBuffer::Description desc = {};
-		desc.pHeap = pStagingHeap.get();
-		desc.size = sizeof(DirectX::XMFLOAT4X4);
-		GlobalConstantBuffer[GlobalConstantBufferResourceKey::Camera] = std::make_unique<ConstantBuffer>(desc);
-		GlobalConstantBuffer[GlobalConstantBufferResourceKey::Light] = std::make_unique<ConstantBuffer>(desc);
-		desc.size = sizeof(ShadowParam::ShadowMapsParam);
-		GlobalConstantBuffer[GlobalConstantBufferResourceKey::ShadowMaps1] = std::make_unique<ConstantBuffer>(desc);
-		GlobalConstantBuffer[GlobalConstantBufferResourceKey::ShadowMaps2] = std::make_unique<ConstantBuffer>(desc);
-		GlobalConstantBuffer[GlobalConstantBufferResourceKey::ShadowMaps3] = std::make_unique<ConstantBuffer>(desc);
-		desc.size = sizeof(ShadowParam::ShadowReceieverParam);
-		GlobalConstantBuffer[GlobalConstantBufferResourceKey::ShadowReciever] = std::make_unique<ConstantBuffer>(desc);
-	}
-	// グローバルRTV
-	{
-		GlobalTextureFormat[GlobalTextureResourceKey::MainTexture] = DXGI_FORMAT_R16G16B16A16_FLOAT;
-		GlobalTextureFormat[GlobalTextureResourceKey::DeferredAlbedoTexture] = DXGI_FORMAT_R16G16B16A16_FLOAT;
-	}
-	{
-		// Main
-		{
-			RenderTarget::Description desc = {};
-			desc.width = WINDOW_WIDTH;
-			desc.height = WINDOW_HEIGHT;
-			desc.format = GlobalTextureFormat[GlobalTextureResourceKey::MainTexture];
-			desc.pRTVHeap = pRTVHeap.get();
-			desc.pSRVHeap = pStagingHeap.get();
-			GlobalTextureStaging[GlobalTextureResourceKey::MainTexture] = std::make_unique<RenderTarget>(desc);
-			// SRV（ステージングのリソースは作り直さないため初期化時に一度だけコピーする）
-			GlobalTextureSRV[GlobalTextureResourceKey::MainTexture] = pHeap->Allocate();
-			CopyTexture(GlobalTextureStaging[GlobalTextureResourceKey::MainTexture]->GetHandleSRV().hCPU, GlobalTextureSRV[GlobalTextureResourceKey::MainTexture].hCPU);
-		}
-		// GBuffer
-		{
-			RenderTarget::Description desc = {};
-			desc.width = WINDOW_WIDTH;
-			desc.height = WINDOW_HEIGHT;
-			desc.format = GlobalTextureFormat[GlobalTextureResourceKey::DeferredAlbedoTexture];
-			desc.pRTVHeap = pRTVHeap.get();
-			desc.pSRVHeap = pStagingHeap.get();
-			GlobalTextureStaging[GlobalTextureResourceKey::DeferredAlbedoTexture] = std::make_unique<RenderTarget>(desc);
-			GlobalTextureSRV[GlobalTextureResourceKey::DeferredAlbedoTexture] = pHeap->Allocate();
-			CopyTexture(GlobalTextureStaging[GlobalTextureResourceKey::DeferredAlbedoTexture]->GetHandleSRV().hCPU, GlobalTextureSRV[GlobalTextureResourceKey::DeferredAlbedoTexture].hCPU);
-		}
-	}
-	// 深度バッファ
-	{
-		DepthStencil::Description desc = {};
-		desc.width = WINDOW_WIDTH;
-		desc.height = WINDOW_HEIGHT;
-		desc.pDSVHeap = pDSVHeap.get();
-		DSV = std::make_unique<DepthStencil>(desc);
-	}
+	// ヒープとグローバルリソース
+	Resource.Init();
 
 	// ディファードシェーダー
 	{
@@ -130,7 +49,7 @@ void RenderingEngine::Init()
 		}
 		// パイプライン
 		{
-			std::vector<DXGI_FORMAT> formats = { GlobalTextureFormat[GlobalTextureResourceKey::DeferredAlbedoTexture] };
+			std::vector<DXGI_FORMAT> formats = { Resource.GetGlobalTextureFormat(GlobalTextureResourceKey::DeferredAlbedoTexture) };
 			PipelineState::Description desc = {
 				L"",
 				L"",
@@ -149,7 +68,7 @@ void RenderingEngine::Init()
 		// パラメーター定数バッファ
 		{
 			ConstantBuffer::Description desc = {};
-			desc.pHeap = pHeap.get();
+			desc.pHeap = Resource.GetHeap();
 			// Params
 			desc.size = sizeof(DirectX::XMFLOAT4X4);
 			DeferredLightingShader.Params.push_back(std::make_unique<ConstantBuffer>(desc)); // カメラ
@@ -180,9 +99,9 @@ void RenderingEngine::Init()
 
 	// レンダリングパス
 	ShadowMapsPass = std::make_unique<ShadowPass>(*this);
-	ShadowMapsPass->Init(pRTVHeap.get(), pStagingHeap.get(), pHeap.get(), pDSVHeap.get());
+	ShadowMapsPass->Init(Resource.GetRTVHeap(), Resource.GetStagingHeap(), Resource.GetHeap(), Resource.GetDSVHeap());
 	ODepthNormalPass = std::make_unique<OpaqueDepthNormalPass>(*this);
-	ODepthNormalPass->Init(pRTVHeap.get(), pStagingHeap.get(), pHeap.get(), pDSVHeap.get());
+	ODepthNormalPass->Init(Resource.GetRTVHeap(), Resource.GetStagingHeap(), Resource.GetHeap(), Resource.GetDSVHeap());
 
 	// ポストプロセス
 	ObjectPostProcess = std::make_unique<PostProcess>(*pScreen);
@@ -213,7 +132,7 @@ void RenderingEngine::Draw()
 	SetViewPort(WINDOW_WIDTH,WINDOW_HEIGHT);
 
 	// デプスクリア
-	DSV->Clear();
+	Resource.GetDSV()->Clear();
 
 	// 環境情報の設定
 	{
@@ -231,7 +150,7 @@ void RenderingEngine::Draw()
 		camera._22 = cameraForward.y;
 		camera._23 = cameraForward.z;
 		camera._24 = 0.0f;
-		WriteGlobalConstantBufferResource(GlobalConstantBufferResourceKey::Camera, &camera);
+		Resource.WriteGlobalConstantBufferResource(GlobalConstantBufferResourceKey::Camera, &camera);
 
 		// ライト
 		DirectX::XMFLOAT4X4 light;
@@ -249,7 +168,7 @@ void RenderingEngine::Draw()
 		light._34 = pLight->GetColor().w;
 		light._41 = pLight->GetPower();
 		light._42 = pLight->GetAmbient();
-		WriteGlobalConstantBufferResource(GlobalConstantBufferResourceKey::Light, &light);
+		Resource.WriteGlobalConstantBufferResource(GlobalConstantBufferResourceKey::Light, &light);
 	}
 
 	// シャドウマップ描画
@@ -279,7 +198,7 @@ void RenderingEngine::Draw()
 	ObjectPostProcessRendering();
 	CanvasPostProcessRendering();
 	// メインテクスチャへのコピー
-	pCopy->ExecuteCopy2BBuffer(pHeap.get(), GlobalTextureSRV[GlobalTextureResourceKey::MainTexture].hGPU);
+	pCopy->ExecuteCopy2BBuffer(Resource.GetHeap(), Resource.GetGlobalTextureSRV(GlobalTextureResourceKey::MainTexture).hGPU);
 	// バッファ描画
 	ViewShadowMaps();
 	ViewDepthNormal();
@@ -288,51 +207,12 @@ void RenderingEngine::Draw()
 
 	// 最終的にバックバッファに描画
 	auto hRTV = GetBBuffer();
-	SetRenderTarget(1, &hRTV, DSV->GetHandleDSV().hCPU);
+	SetRenderTarget(1, &hRTV, Resource.GetDSV()->GetHandleDSV().hCPU);
 
 	// 登録された情報をクリア
 	EnvironmentObjects.clear();
 	DeferredObjects.clear();
 	ForwardObjects.clear();
-}
-
-void RenderingEngine::CopyTexture(D3D12_CPU_DESCRIPTOR_HANDLE src, D3D12_CPU_DESCRIPTOR_HANDLE dest)
-{
-	GetDevice()->CopyDescriptorsSimple(
-		1,
-		dest,
-		src,
-		D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV
-	);
-}
-
-DescriptorHeap::Handle RenderingEngine::GetGlobalConstantBufferResource(UINT key)
-{
-	if (!GlobalConstantBuffer.contains(key))
-	{
-		return DescriptorHeap::Handle();	
-	}
-	return GlobalConstantBuffer[key]->GetHandle();
-}
-
-void RenderingEngine::WriteGlobalConstantBufferResource(UINT key, void* data)
-{
-	auto it = GlobalConstantBuffer.find(key);
-	assert(it != GlobalConstantBuffer.end());
-	it->second->Write(data);
-}
-
-RenderTarget* RenderingEngine::GetGlobalStagingRenderTarget(UINT key)
-{
-	auto it = GlobalTextureStaging.find(key);
-	return it != GlobalTextureStaging.end() ? it->second.get() : nullptr;
-}
-
-void RenderingEngine::CopyGlobalTexture(D3D12_CPU_DESCRIPTOR_HANDLE dest, UINT key)
-{
-	RenderTarget* src = GetGlobalStagingRenderTarget(key);
-	assert(src);
-	CopyTexture(src->GetHandleSRV().hCPU, dest);
 }
 
 void RenderingEngine::AddRenderObject(
@@ -401,7 +281,7 @@ void RenderingEngine::CopyPassTexture(D3D12_CPU_DESCRIPTOR_HANDLE dest, UINT tim
 {
 	std::shared_ptr<RenderTarget> src = GetPassTextureStaging(timing, type, idx);
 	assert(src);
-	CopyTexture(src->GetHandleSRV().hCPU, dest);
+	RenderingResource::CopyTexture(src->GetHandleSRV().hCPU, dest);
 }
 
 std::vector<DXGI_FORMAT> RenderingEngine::GetPassFormat(UINT timing, UINT type)
@@ -420,7 +300,7 @@ std::vector<DXGI_FORMAT> RenderingEngine::GetPassFormat(UINT timing, UINT type)
 	case Material::TranslucentDepthNormal:
 	case Material::Canvas:
 	case Material::Other:
-		return { GlobalTextureFormat[GlobalTextureResourceKey::MainTexture] };
+		return { Resource.GetGlobalTextureFormat(GlobalTextureResourceKey::MainTexture) };
 	default:
 		return {};
 	}
@@ -454,13 +334,13 @@ void RenderingEngine::EnvironmentRendering()
 	static const float clearColor[4] = { 0, 0, 0, 0 };
 
 	// ターゲット化
-	GlobalTextureStaging[GlobalTextureResourceKey::MainTexture]->SRV2RTV();
+	Resource.GetGlobalStagingRenderTarget(GlobalTextureResourceKey::MainTexture)->SRV2RTV();
 
 	// RTVの設定
-	GlobalTextureStaging[GlobalTextureResourceKey::MainTexture]->Clear(clearColor);
+	Resource.GetGlobalStagingRenderTarget(GlobalTextureResourceKey::MainTexture)->Clear(clearColor);
 	D3D12_CPU_DESCRIPTOR_HANDLE rtvs[] = 
 	{
-		GlobalTextureStaging[GlobalTextureResourceKey::MainTexture]->GetHandleRTV().hCPU,
+		Resource.GetGlobalStagingRenderTarget(GlobalTextureResourceKey::MainTexture)->GetHandleRTV().hCPU,
 	};
 	SetRenderTarget(_countof(rtvs), rtvs);
 
@@ -471,7 +351,7 @@ void RenderingEngine::EnvironmentRendering()
 	}
 
 	// リソース化
-	GlobalTextureStaging[GlobalTextureResourceKey::MainTexture]->RTV2SRV();
+	Resource.GetGlobalStagingRenderTarget(GlobalTextureResourceKey::MainTexture)->RTV2SRV();
 }
 
 void RenderingEngine::DeferredRendering()
@@ -481,19 +361,19 @@ void RenderingEngine::DeferredRendering()
 	// ターゲット化
 	for (int i = 0; i < MAX_GBUFFER; i++)
 	{
-		GlobalTextureStaging[GlobalTextureResourceKey::DeferredAlbedoTexture + i]->SRV2RTV();
+		Resource.GetGlobalStagingRenderTarget(GlobalTextureResourceKey::DeferredAlbedoTexture + i)->SRV2RTV();
 	}
 
 	// RTVの設定
 	for (int i = 0; i < MAX_GBUFFER; i++)
 	{
-		GlobalTextureStaging[GlobalTextureResourceKey::DeferredAlbedoTexture + i]->Clear(clearColor);
+		Resource.GetGlobalStagingRenderTarget(GlobalTextureResourceKey::DeferredAlbedoTexture + i)->Clear(clearColor);
 	}
 	D3D12_CPU_DESCRIPTOR_HANDLE rtvs[] = 
 	{
-		GlobalTextureStaging[GlobalTextureResourceKey::DeferredAlbedoTexture]->GetHandleRTV().hCPU,
+		Resource.GetGlobalStagingRenderTarget(GlobalTextureResourceKey::DeferredAlbedoTexture)->GetHandleRTV().hCPU,
 	};
-	SetRenderTarget(_countof(rtvs), rtvs, DSV->GetHandleDSV().hCPU);
+	SetRenderTarget(_countof(rtvs), rtvs, Resource.GetDSV()->GetHandleDSV().hCPU);
 
 	// ディファードレンダリング
 	for (int i = 0; i < DeferredObjects.size(); ++i)
@@ -504,19 +384,19 @@ void RenderingEngine::DeferredRendering()
 	// リソース化
 	for (int i = 0; i < MAX_GBUFFER; i++)
 	{
-		GlobalTextureStaging[GlobalTextureResourceKey::DeferredAlbedoTexture + i]->RTV2SRV();
+		Resource.GetGlobalStagingRenderTarget(GlobalTextureResourceKey::DeferredAlbedoTexture + i)->RTV2SRV();
 	}
 }
 
 void RenderingEngine::DeferredLighting()
 {
 	// ターゲット化
-	GlobalTextureStaging[GlobalTextureResourceKey::MainTexture]->SRV2RTV();
+	Resource.GetGlobalStagingRenderTarget(GlobalTextureResourceKey::MainTexture)->SRV2RTV();
 
 	// RTVの設定
 	D3D12_CPU_DESCRIPTOR_HANDLE rtvs[] = 
 	{
-		GlobalTextureStaging[GlobalTextureResourceKey::MainTexture]->GetHandleRTV().hCPU,
+		Resource.GetGlobalStagingRenderTarget(GlobalTextureResourceKey::MainTexture)->GetHandleRTV().hCPU,
 	};
 	SetRenderTarget(_countof(rtvs), rtvs);
 
@@ -524,7 +404,7 @@ void RenderingEngine::DeferredLighting()
 	GetDevice()->CopyDescriptorsSimple(
 		(UINT)2,
 		DeferredLightingShader.Params[0]->GetHandle().hCPU,
-		GetGlobalConstantBufferResource(GlobalConstantBufferResourceKey::Camera).hCPU,
+		Resource.GetGlobalConstantBufferResource(GlobalConstantBufferResourceKey::Camera).hCPU,
 		D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV
 	);
 	DirectX::XMFLOAT4X4 vpInv = CameraBase::GetMainViewProjectionInvMatrix();
@@ -533,7 +413,7 @@ void RenderingEngine::DeferredLighting()
 	// 各種オブジェクトをバインド
 	ID3D12DescriptorHeap* heaps[] =
 	{
-		pHeap->Get(),
+		Resource.GetHeap()->Get(),
 	};
 	DescriptorHeap::Bind(heaps, 1);
 	DeferredLightingShader.pPipelineData->Bind();
@@ -541,7 +421,7 @@ void RenderingEngine::DeferredLighting()
 	// MainTextureを取得
 	D3D12_GPU_DESCRIPTOR_HANDLE desc[] = 
 	{
-		GlobalTextureSRV[GlobalTextureResourceKey::DeferredAlbedoTexture].hGPU,
+		Resource.GetGlobalTextureSRV(GlobalTextureResourceKey::DeferredAlbedoTexture).hGPU,
 		ODepthNormalPass->GetTextureSRV(OpaqueDepthNormalPass::NormalTexture).hGPU,
 		ODepthNormalPass->GetTextureSRV(OpaqueDepthNormalPass::DepthTexture).hGPU,
 		DeferredLightingShader.Params[0].get()->GetHandle().hGPU,
@@ -554,20 +434,20 @@ void RenderingEngine::DeferredLighting()
 	pScreen->Draw();
 
 	// リソース化
-	GlobalTextureStaging[GlobalTextureResourceKey::MainTexture]->RTV2SRV();
+	Resource.GetGlobalStagingRenderTarget(GlobalTextureResourceKey::MainTexture)->RTV2SRV();
 }
 
 void RenderingEngine::ForwardRendering()
 {
 	// ターゲット化
-	GlobalTextureStaging[GlobalTextureResourceKey::MainTexture]->SRV2RTV();
+	Resource.GetGlobalStagingRenderTarget(GlobalTextureResourceKey::MainTexture)->SRV2RTV();
 
 	// RTVの設定
 	D3D12_CPU_DESCRIPTOR_HANDLE rtvs[] = 
 	{
-		GlobalTextureStaging[GlobalTextureResourceKey::MainTexture]->GetHandleRTV().hCPU,
+		Resource.GetGlobalStagingRenderTarget(GlobalTextureResourceKey::MainTexture)->GetHandleRTV().hCPU,
 	};
-	SetRenderTarget(_countof(rtvs), rtvs, DSV->GetHandleDSV().hCPU);
+	SetRenderTarget(_countof(rtvs), rtvs, Resource.GetDSV()->GetHandleDSV().hCPU);
 
 	// フォワードレンダリング
 	for (int i = 0; i < ForwardObjects.size(); ++i)
@@ -576,7 +456,7 @@ void RenderingEngine::ForwardRendering()
 	}
 
 	// リソース化
-	GlobalTextureStaging[GlobalTextureResourceKey::MainTexture]->RTV2SRV();
+	Resource.GetGlobalStagingRenderTarget(GlobalTextureResourceKey::MainTexture)->RTV2SRV();
 }
 
 void RenderingEngine::TranslucentDepthNormalRendering()
@@ -602,27 +482,27 @@ void RenderingEngine::ViewShadowMaps()
 	{
 		ImGui::Text("ShadowMap1");
 		ImGui::Image(ImGUIImage::GetInstance()->GetImage(
-			pHeap.get(),
+			Resource.GetHeap(),
 			ShadowMapsPass->GetTextureSRV(ShadowPass::Near).hGPU), size);
 		ImGui::Text("ShadowMap2");
 		ImGui::Image(ImGUIImage::GetInstance()->GetImage(
-			pHeap.get(),
+			Resource.GetHeap(),
 			ShadowMapsPass->GetTextureSRV(ShadowPass::Middle).hGPU), size);
 		ImGui::Text("ShadowMap3");
 		ImGui::Image(ImGUIImage::GetInstance()->GetImage(
-			pHeap.get(),
+			Resource.GetHeap(),
 			ShadowMapsPass->GetTextureSRV(ShadowPass::Far).hGPU), size);
 		ImGui::Text("VSMShadowMap1");
 		ImGui::Image(ImGUIImage::GetInstance()->GetImage(
-			pHeap.get(),
+			Resource.GetHeap(),
 			ShadowMapsPass->GetTextureSRV(ShadowPass::NearVSM).hGPU), size);
 		ImGui::Text("VSMShadowMap2");
 		ImGui::Image(ImGUIImage::GetInstance()->GetImage(
-			pHeap.get(),
+			Resource.GetHeap(),
 			ShadowMapsPass->GetTextureSRV(ShadowPass::MiddleVSM).hGPU), size);
 		ImGui::Text("VSMShadowMap3");
 		ImGui::Image(ImGUIImage::GetInstance()->GetImage(
-			pHeap.get(),
+			Resource.GetHeap(),
 			ShadowMapsPass->GetTextureSRV(ShadowPass::FarVSM).hGPU), size);
 	}
 	ImGui::End();
@@ -634,11 +514,11 @@ void RenderingEngine::ViewDepthNormal()
 	{
 		ImGui::Text("Depth");
 		ImGui::Image(ImGUIImage::GetInstance()->GetImage(
-			pHeap.get(),
+			Resource.GetHeap(),
 			ODepthNormalPass->GetTexture(OpaqueDepthNormalPass::DepthTexture).get()), { 240,135 });
 		ImGui::Text("Normal");
 		ImGui::Image(ImGUIImage::GetInstance()->GetImage(
-			pHeap.get(),
+			Resource.GetHeap(),
 			ODepthNormalPass->GetTexture(OpaqueDepthNormalPass::NormalTexture).get()), { 240,135 });
 	}
 	ImGui::End();
@@ -650,8 +530,8 @@ void RenderingEngine::ViewGBuffers()
 	{
 		ImGui::Text("DeferredAlbedo");
 		ImGui::Image(ImGUIImage::GetInstance()->GetImage(
-			pHeap.get(), 
-			GlobalTextureSRV[GlobalTextureResourceKey::DeferredAlbedoTexture].hGPU), { 240,135 });
+			Resource.GetHeap(), 
+			Resource.GetGlobalTextureSRV(GlobalTextureResourceKey::DeferredAlbedoTexture).hGPU), { 240,135 });
 	}
 	ImGui::End();
 }
@@ -666,7 +546,7 @@ void RenderingEngine::ViewPasses()
 		ImGui::Text("CustomDepthNormal");
 		ImGui::Image(
 			ImGUIImage::GetInstance()->GetImage(
-				pHeap.get(),
+				Resource.GetHeap(),
 				customDepthNormal->GetTexture(CustomDepthNormalPass::DepthTexture).get()
 				), 
 {240,135}

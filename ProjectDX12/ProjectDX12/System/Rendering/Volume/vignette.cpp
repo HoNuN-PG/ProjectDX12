@@ -48,7 +48,7 @@ void Vignette::Init()
 		MainTextureSRV = pHeap->Allocate();
 		RenderingEngine* engine = SceneManager::GetRenderingEngine();
 		assert(engine);
-		engine->CopyGlobalTexture(MainTextureSRV.hCPU, GlobalTextureResourceKey::MainTexture);
+		engine->GetResource().CopyGlobalTexture(MainTextureSRV.hCPU, GlobalTextureResourceKey::MainTexture);
 	}
 	// パラメーター定数バッファ
 	{
@@ -91,5 +91,5 @@ void Vignette::Draw()
 	// MainTextureに張り付け
 	RenderingEngine* engine = SceneManager::GetRenderingEngine();
 	assert(engine);
-	engine->GetCopy()->ExecuteCopy(pHeap.get(), pPostProcessRTV.get()->GetHandleSRV().hGPU, engine->GetGlobalStagingRenderTarget(GlobalTextureResourceKey::MainTexture));
+	engine->GetCopy()->ExecuteCopy(pHeap.get(), pPostProcessRTV.get()->GetHandleSRV().hGPU, engine->GetResource().GetGlobalStagingRenderTarget(GlobalTextureResourceKey::MainTexture));
 }

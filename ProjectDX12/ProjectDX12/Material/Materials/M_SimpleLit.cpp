@@ -59,7 +59,7 @@ void M_SimpleLit::Bind(UINT materialinstance)
 	WriteParams(
 		(UINT)2, 
 		0,
-		engine->GetGlobalConstantBufferResource(GlobalConstantBufferResourceKey::Camera).hCPU, 
+		engine->GetResource().GetGlobalConstantBufferResource(GlobalConstantBufferResourceKey::Camera).hCPU, 
 		D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV
 	);
 
@@ -133,7 +133,7 @@ void M_OpaqueSimpleLit::Bind(UINT materialinstance)
 	WriteParams(
 		(UINT)2, 
 		0,
-		engine->GetGlobalConstantBufferResource(GlobalConstantBufferResourceKey::Camera).hCPU, 
+		engine->GetResource().GetGlobalConstantBufferResource(GlobalConstantBufferResourceKey::Camera).hCPU, 
 		D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV
 	);
 	Params[2]->Write(&common);

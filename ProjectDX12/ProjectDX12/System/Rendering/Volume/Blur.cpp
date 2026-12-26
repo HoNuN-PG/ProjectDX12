@@ -161,7 +161,7 @@ void Gauss::Execute(UINT32 gaussIdx, RenderTarget* src, RenderTarget* dest)
 	RenderTarget* yBlur = slot.RTVs[GaussRTVType::YBlur].get();
 
 	// XBlur
-	RenderingEngine::CopyTexture(src->GetHandleSRV().hCPU, slot.SrcSRV.hCPU);
+	RenderingResource::CopyTexture(src->GetHandleSRV().hCPU, slot.SrcSRV.hCPU);
 	DrawBlur(
 		xBlur,
 		slot.Screens[GaussScreenType::ScreenX]->GetHandle().hGPU,

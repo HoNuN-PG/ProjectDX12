@@ -95,7 +95,7 @@ void ShadowPass::Execute()
 		CurrentCascade = i;
 		// シャドウマップ
 		ShadowMapsParam = ShadowParam::ShadowMapsParam(lvpc4x4);
-		pEngine->WriteGlobalConstantBufferResource(GlobalConstantBufferResourceKey::ShadowMaps1 + i, &ShadowMapsParam);
+		pEngine->GetResource().WriteGlobalConstantBufferResource(GlobalConstantBufferResourceKey::ShadowMaps1 + i, &ShadowMapsParam);
 		// シャドウレシーバ
 		ShadowReceiveParam.LVP[i] = lvpc4x4;
 
@@ -128,7 +128,7 @@ void ShadowPass::Execute()
 
 	// パラメータ設定
 	ShadowReceiveParam.CascadeAreas = DirectX::XMFLOAT4( CascadeAreas[Near],CascadeAreas[Middle],CascadeAreas[Far],0 );
-	pEngine->WriteGlobalConstantBufferResource(GlobalConstantBufferResourceKey::ShadowReciever,&ShadowReceiveParam);
+	pEngine->GetResource().WriteGlobalConstantBufferResource(GlobalConstantBufferResourceKey::ShadowReciever,&ShadowReceiveParam);
 
 	// ぼかし
 	for (UINT i = 0; i < ShadowParam::CASCADE_COUNT; ++i)
@@ -166,9 +166,9 @@ void ShadowPass::Init(
 		// SRV（ステージングのリソースは作り直さないため初期化時に一度だけコピーする）
 		{
 			ShadowMapSRVs.push_back(srvHeap->Allocate());
-			RenderingEngine::CopyTexture(StagingShadowMaps[i]->GetHandleSRV().hCPU, ShadowMapSRVs[i].hCPU);
+			RenderingResource::CopyTexture(StagingShadowMaps[i]->GetHandleSRV().hCPU, ShadowMapSRVs[i].hCPU);
 			VSMShadowMapSRVs.push_back(srvHeap->Allocate());
-			RenderingEngine::CopyTexture(StagingVSMShadowMaps[i]->GetHandleSRV().hCPU, VSMShadowMapSRVs[i].hCPU);
+			RenderingResource::CopyTexture(StagingVSMShadowMaps[i]->GetHandleSRV().hCPU, VSMShadowMapSRVs[i].hCPU);
 		}
 		// DSV
 		{

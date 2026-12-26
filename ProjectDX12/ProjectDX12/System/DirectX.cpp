@@ -176,23 +176,6 @@ HRESULT InitDirectX(HWND hWnd, UINT width, UINT height, bool fullscreen)
 	return hr;
 }
 
-// GPUの処理完了を待機（リソース解放前に呼ぶ）
-void WaitForGpu()
-{
-	if (!g_pCmdQueue || !g_pFence || !g_fenceEvent) { return; }
-
-	// フェンス値は単調増加させる
-	const UINT64 fence = ++g_fenceValue;
-	g_pCmdQueue->Signal(g_pFence.Get(), fence);
-
-	// コマンドの完了をチェック
-	if (g_pFence->GetCompletedValue() < fence)
-	{
-		g_pFence->SetEventOnCompletion(fence, g_fenceEvent);	 // 終了値に到達した際に通知するイベントを設定
-		WaitForSingleObject(g_fenceEvent, INFINITE); // イベントが発行されるまで待機
-	}
-}
-
 void UninitDirectX()
 {
 	WaitForGpu();
@@ -284,6 +267,23 @@ void EndRendering()
 
 	// バックバッファインデックス
 	g_BackBufferIdx = g_pSwapChain->GetCurrentBackBufferIndex();
+}
+
+// GPUの処理完了を待機（リソース解放前に呼ぶ）
+void WaitForGpu()
+{
+	if (!g_pCmdQueue || !g_pFence || !g_fenceEvent) { return; }
+
+	// フェンス値は単調増加させる
+	const UINT64 fence = ++g_fenceValue;
+	g_pCmdQueue->Signal(g_pFence.Get(), fence);
+
+	// コマンドの完了をチェック
+	if (g_pFence->GetCompletedValue() < fence)
+	{
+		g_pFence->SetEventOnCompletion(fence, g_fenceEvent);	 // 終了値に到達した際に通知するイベントを設定
+		WaitForSingleObject(g_fenceEvent, INFINITE); // イベントが発行されるまで待機
+	}
 }
 
 ID3D12Device8 * GetDevice()

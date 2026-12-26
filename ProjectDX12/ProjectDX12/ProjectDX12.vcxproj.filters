@@ -138,6 +138,9 @@
     <ClCompile Include="System\Rendering\RenderingEngine.cpp">
       <Filter>System\Rendering</Filter>
     </ClCompile>
+    <ClCompile Include="System\Rendering\RenderingResource.cpp">
+      <Filter>System\Rendering</Filter>
+    </ClCompile>
     <ClCompile Include="System\Rendering\Volume\Blur.cpp">
       <Filter>System\Rendering\Volume</Filter>
     </ClCompile>
@@ -282,6 +285,9 @@
       <Filter>System\Rendering</Filter>
     </ClInclude>
     <ClInclude Include="System\Rendering\RenderingEngine.h">
+      <Filter>System\Rendering</Filter>
+    </ClInclude>
+    <ClInclude Include="System\Rendering\RenderingResource.h">
       <Filter>System\Rendering</Filter>
     </ClInclude>
     <ClInclude Include="System\Rendering\Volume\Blur.h">
