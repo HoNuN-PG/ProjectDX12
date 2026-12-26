@@ -154,10 +154,10 @@ void ShadowPass::Init(
 			desc.clearColor = 1;
 			desc.width = setting.smSize;
 			desc.height = setting.smSize;
-			StagingShadowMaps.push_back(std::make_shared<RenderTarget>(desc));
+			StagingShadowMaps.push_back(std::make_unique<RenderTarget>(desc));
 			desc.width = setting.vsmSize;
 			desc.height = setting.vsmSize;
-			StagingVSMShadowMaps.push_back(std::make_shared<RenderTarget>(desc));
+			StagingVSMShadowMaps.push_back(std::make_unique<RenderTarget>(desc));
 		}
 		// SRV（ステージングのリソースは作り直さないため初期化時に一度だけコピーする）
 		{
@@ -183,40 +183,17 @@ void ShadowPass::Init(
 	}
 }
 
-std::shared_ptr<RenderTarget> ShadowPass::GetTextureStaging(UINT idx)
+RenderTarget* ShadowPass::GetTexture(UINT idx)
 {
 	if (idx < NearVSM)
 	{
-		return StagingShadowMaps[idx];
+		return StagingShadowMaps[idx].get();
 	}
 	else if (idx < MAX)
 	{
-		return StagingVSMShadowMaps[idx - NearVSM];
+		return StagingVSMShadowMaps[idx - NearVSM].get();
 	}
 	return nullptr;
-}
-
-std::shared_ptr<RenderTarget> ShadowPass::GetTexture(UINT idx)
-{
-	// 読み取り用の別リソースは持たない（SRVだけをシェーダー可視ヒープにコピーしている）
-	return GetTextureStaging(idx);
-}
-
-DescriptorHeap::Handle ShadowPass::GetTextureStagingRTV(UINT idx)
-{
-	std::shared_ptr<RenderTarget> texture = GetTextureStaging(idx);
-	return texture ? texture->GetHandleRTV() : DescriptorHeap::Handle();
-}
-
-DescriptorHeap::Handle ShadowPass::GetTextureRTV(UINT idx)
-{
-	return GetTextureStagingRTV(idx);
-}
-
-DescriptorHeap::Handle ShadowPass::GetTextureStagingSRV(UINT idx)
-{
-	std::shared_ptr<RenderTarget> texture = GetTextureStaging(idx);
-	return texture ? texture->GetHandleSRV() : DescriptorHeap::Handle();
 }
 
 DescriptorHeap::Handle ShadowPass::GetTextureSRV(UINT idx)

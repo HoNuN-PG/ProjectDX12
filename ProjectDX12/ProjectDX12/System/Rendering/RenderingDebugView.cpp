@@ -61,11 +61,11 @@ void RenderingDebugView::ViewDepthNormal(RenderingPass& depthNormal)
 		ImGui::Text("Depth");
 		ImGui::Image(ImGUIImage::GetInstance()->GetImage(
 			pResource->GetHeap(),
-			depthNormal.GetTexture(OpaqueDepthNormalPass::DepthTexture).get()), { 240,135 });
+			depthNormal.GetTexture(OpaqueDepthNormalPass::DepthTexture)), { 240,135 });
 		ImGui::Text("Normal");
 		ImGui::Image(ImGUIImage::GetInstance()->GetImage(
 			pResource->GetHeap(),
-			depthNormal.GetTexture(OpaqueDepthNormalPass::NormalTexture).get()), { 240,135 });
+			depthNormal.GetTexture(OpaqueDepthNormalPass::NormalTexture)), { 240,135 });
 	}
 	ImGui::End();
 }
@@ -90,7 +90,7 @@ void RenderingDebugView::ViewPasses(RenderingPass* customDepthNormal)
 		ImGui::Text("CustomDepthNormal");
 		ImGui::Image(ImGUIImage::GetInstance()->GetImage(
 			pResource->GetHeap(),
-			customDepthNormal->GetTexture(CustomDepthNormalPass::DepthTexture).get()), { 240,135 });
+			customDepthNormal->GetTexture(CustomDepthNormalPass::DepthTexture)), { 240,135 });
 	}
 	ImGui::End();
 }

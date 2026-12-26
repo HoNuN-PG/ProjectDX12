@@ -118,7 +118,7 @@ void Model::Rendering()
 	}
 }
 
-void MeshletModel::Create(const char* path, MaterialRegistry::SetupData materials, DescriptorHeap* heap)
+void MeshletModel::Create(const char* path, MaterialRegistry::SetupData materials)
 {
 	// マテリアル設定
 	pMaterialRegistry = std::make_unique<MaterialRegistry>();
@@ -148,17 +148,16 @@ void MeshletModel::Create(const char* path, MaterialRegistry::SetupData material
 	for (int i = 0; i < meshes.size(); ++i)
 	{
 		const auto pMesh = pScene->mMeshes[i];
-		CreateMesh(meshes[i], pMesh, false, false, heap);
+		CreateMesh(meshes[i], pMesh, false, false);
 	}
 }
 
-void MeshletModel::CreateMesh(Mesh& dest, const aiMesh* src, bool invU, bool invV, DescriptorHeap* heap)
+void MeshletModel::CreateMesh(Mesh& dest, const aiMesh* src, bool invU, bool invV)
 {
 	dest.Vertices.resize(src->mNumVertices);
 
 	// 読み込んだデータから頂点バッファ生成
 	MeshletBuffer::Description desc = {};
-	desc.pHeap		= heap;
 	desc.vtxSize	= sizeof(Vtx);
 	desc.idxSize	= DXGI_FORMAT_R32_UINT;
 

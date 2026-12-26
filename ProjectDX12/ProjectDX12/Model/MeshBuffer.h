@@ -52,7 +52,6 @@ public:
 
 	struct Description
 	{
-		DescriptorHeap*						pHeap;
 		std::vector<DirectX::XMFLOAT3>		positions;
 		const void*							pVtx;
 		UINT								vtxSize;
@@ -77,25 +76,20 @@ public:
 protected:
 
 	ComPtr<ID3D12Resource>					Vtx;
-	DescriptorHeap::Handle					hVtx;
 
 	// メッシュレットデータ
 	std::vector<DirectX::Meshlet>			meshlets;
 	ComPtr<ID3D12Resource>					pMeshlets;
-	DescriptorHeap::Handle					hMeshlets;
 
 	std::vector<uint8_t>					uniqueVertexIndices;
 	ComPtr<ID3D12Resource>					pUniqueVertexIndices;
-	DescriptorHeap::Handle					hUniqueVertexIndices;
 
 	std::vector<DirectX::MeshletTriangle>	primitiveIndices;
 	ComPtr<ID3D12Resource>					pPrimitiveIndices;
-	DescriptorHeap::Handle					hPrimitiveIndices;
 
 	// カリングデータ
 	std::vector<DirectX::CullData>			cullDatas;
 	ComPtr<ID3D12Resource>					pCullDatas;
-	DescriptorHeap::Handle					hCullDatas;
 
 };
 

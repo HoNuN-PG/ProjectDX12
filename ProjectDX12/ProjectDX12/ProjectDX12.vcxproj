@@ -221,6 +221,7 @@
     <ClCompile Include="System\Rendering\RenderingDebugView.cpp" />
     <ClCompile Include="System\Rendering\RenderingEngine.cpp" />
     <ClCompile Include="System\Rendering\RenderingResource.cpp" />
+    <ClCompile Include="System\Rendering\UploadBuffer.cpp" />
     <ClCompile Include="System\Rendering\Texture\DepthStencil.cpp" />
     <ClCompile Include="System\Rendering\Texture\RenderTarget.cpp" />
     <ClCompile Include="System\Rendering\Texture\Texture.cpp" />
@@ -280,6 +281,7 @@
     <ClInclude Include="System\Rendering\RenderingDebugView.h" />
     <ClInclude Include="System\Rendering\RenderingEngine.h" />
     <ClInclude Include="System\Rendering\RenderingResource.h" />
+    <ClInclude Include="System\Rendering\UploadBuffer.h" />
     <ClInclude Include="System\Rendering\Texture\DepthStencil.h" />
     <ClInclude Include="System\Rendering\Texture\RenderTarget.h" />
     <ClInclude Include="System\Rendering\Texture\Texture.h" />

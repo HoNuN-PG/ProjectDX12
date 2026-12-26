@@ -47,11 +47,7 @@ public:
 
 public:
 
-	virtual std::shared_ptr<RenderTarget> GetTextureStaging(UINT idx) override;
-	virtual std::shared_ptr<RenderTarget> GetTexture(UINT idx) override;
-	virtual DescriptorHeap::Handle GetTextureStagingRTV(UINT idx) override;
-	virtual DescriptorHeap::Handle GetTextureRTV(UINT idx) override;
-	virtual DescriptorHeap::Handle GetTextureStagingSRV(UINT idx) override;
+	virtual RenderTarget* GetTexture(UINT idx) override;
 	virtual DescriptorHeap::Handle GetTextureSRV(UINT idx) override;
 
 private:
@@ -98,8 +94,8 @@ private:
 
 	// テクスチャ
 	std::vector<std::unique_ptr<DepthStencil>> DSVs;
-	std::vector<std::shared_ptr<RenderTarget>> StagingShadowMaps;
-	std::vector<std::shared_ptr<RenderTarget>> StagingVSMShadowMaps;
+	std::vector<std::unique_ptr<RenderTarget>> StagingShadowMaps;
+	std::vector<std::unique_ptr<RenderTarget>> StagingVSMShadowMaps;
 	// シェーダーから参照するSRV（ステージングのSRVをコピーしたもの）
 	std::vector<DescriptorHeap::Handle> ShadowMapSRVs;
 	std::vector<DescriptorHeap::Handle> VSMShadowMapSRVs;

@@ -35,7 +35,7 @@ void DepthNormalPassBase::Execute()
 	ClearObjects();
 
 	// リソース化
-	for (const std::shared_ptr<RenderTarget>& texture : Textures)
+	for (const std::unique_ptr<RenderTarget>& texture : Textures)
 	{
 		texture->RTV2SRV();
 	}
@@ -57,38 +57,17 @@ void DepthNormalPassBase::Init(
 		desc.format		= PassFormats[i];
 		desc.pRTVHeap	= rtvHeap;
 		desc.pSRVHeap	= srvHeap;
-		Textures[i]		= std::make_shared<RenderTarget>(desc);
+		Textures[i]		= std::make_unique<RenderTarget>(desc);
 	}
 }
 
-std::shared_ptr<RenderTarget> DepthNormalPassBase::GetTextureStaging(UINT idx)
+RenderTarget* DepthNormalPassBase::GetTexture(UINT idx)
 {
-	return idx < TextureType::MAX ? Textures[idx] : nullptr;
-}
-
-std::shared_ptr<RenderTarget> DepthNormalPassBase::GetTexture(UINT idx)
-{
-	return GetTextureStaging(idx);
-}
-
-DescriptorHeap::Handle DepthNormalPassBase::GetTextureStagingRTV(UINT idx)
-{
-	std::shared_ptr<RenderTarget> texture = GetTextureStaging(idx);
-	return texture ? texture->GetHandleRTV() : DescriptorHeap::Handle();
-}
-
-DescriptorHeap::Handle DepthNormalPassBase::GetTextureRTV(UINT idx)
-{
-	return GetTextureStagingRTV(idx);
-}
-
-DescriptorHeap::Handle DepthNormalPassBase::GetTextureStagingSRV(UINT idx)
-{
-	std::shared_ptr<RenderTarget> texture = GetTextureStaging(idx);
-	return texture ? texture->GetHandleSRV() : DescriptorHeap::Handle();
+	return idx < TextureType::MAX ? Textures[idx].get() : nullptr;
 }
 
 DescriptorHeap::Handle DepthNormalPassBase::GetTextureSRV(UINT idx)
 {
-	return GetTextureStagingSRV(idx);
+	// シェーダー可視ヒープに直接作成しているため、テクスチャのSRVをそのまま使う
+	return idx < TextureType::MAX ? Textures[idx]->GetHandleSRV() : DescriptorHeap::Handle();
 }

@@ -83,11 +83,11 @@ public:
 
 public:
 
-	void Create(const char* path, MaterialRegistry::SetupData materials, DescriptorHeap* heap);
+	void Create(const char* path, MaterialRegistry::SetupData materials);
 
 private:
 
-	void CreateMesh(Mesh& dest, const aiMesh* src, bool invU, bool invV, DescriptorHeap* heap);
+	void CreateMesh(Mesh& dest, const aiMesh* src, bool invU, bool invV);
 
 };
 

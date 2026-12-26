@@ -142,16 +142,6 @@ public:
 	}
 
 	/// <summary>
-	/// パスのテクスチャの取得
-	/// </summary>
-	/// <param name="timing">描画タイミング</param>
-	/// <param name="type">パスの種類</param>
-	/// <param name="idx">パス内のテクスチャインデックス</param>
-	/// <returns></returns>
-	std::shared_ptr<RenderTarget> GetPassTextureStaging(UINT timing, UINT type, UINT idx);
-	std::shared_ptr<RenderTarget> GetPassTexture(UINT timing, UINT type, UINT idx);
-
-	/// <summary>
 	/// パスのテクスチャのコピー
 	/// </summary>
 	/// <param name="dest">コピー先</param>

@@ -43,12 +43,7 @@ public:
 
 public:
 
-	// 読み取り用の別リソースは持たないため、ステージングと通常のテクスチャは同じものを返す
-	virtual std::shared_ptr<RenderTarget> GetTextureStaging(UINT idx) override;
-	virtual std::shared_ptr<RenderTarget> GetTexture(UINT idx) override;
-	virtual DescriptorHeap::Handle GetTextureStagingRTV(UINT idx) override;
-	virtual DescriptorHeap::Handle GetTextureRTV(UINT idx) override;
-	virtual DescriptorHeap::Handle GetTextureStagingSRV(UINT idx) override;
+	virtual RenderTarget* GetTexture(UINT idx) override;
 	virtual DescriptorHeap::Handle GetTextureSRV(UINT idx) override;
 
 protected:
@@ -63,7 +58,7 @@ protected:
 
 private:
 
-	std::shared_ptr<RenderTarget> Textures[TextureType::MAX];
+	std::unique_ptr<RenderTarget> Textures[TextureType::MAX];
 
 };
 

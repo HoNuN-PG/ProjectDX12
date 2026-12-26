@@ -250,7 +250,7 @@ HRESULT SceneSandBoxDX12::Init()
 		std::shared_ptr<GameObject> obj = AddGameObject<GameObject>();
 		obj->SetPosition({ 0,0,-10 });
 		std::shared_ptr<MeshletModel> model = obj->AddComponent<MeshletModel>();
-		model->Create("../game/assets/model/castles/staue/Staue01a.fbx", materials, pHeap.get());
+		model->Create("../game/assets/model/castles/staue/Staue01a.fbx", materials);
 	}
 	{
 		// “º‘œƒJƒŠƒ“ƒO
@@ -261,7 +261,7 @@ HRESULT SceneSandBoxDX12::Init()
 		std::shared_ptr<GameObject> obj = AddGameObject<GameObject>();
 		obj->SetPosition({ 0,0,-20 });
 		std::shared_ptr<MeshletModel> model = obj->AddComponent<MeshletModel>();
-		model->Create("../game/assets/model/castles/staue/Staue01a.fbx", materials, pHeap.get());
+		model->Create("../game/assets/model/castles/staue/Staue01a.fbx", materials);
 	}
 #endif
 

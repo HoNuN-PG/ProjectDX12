@@ -245,21 +245,11 @@ RenderingPass* RenderingEngine::FindPass(UINT timing, UINT type)
 	return pass != passes->second.end() ? pass->second.get() : nullptr;
 }
 
-std::shared_ptr<RenderTarget> RenderingEngine::GetPassTextureStaging(UINT timing, UINT type, UINT idx)
-{
-	RenderingPass* pass = FindPass(timing, type);
-	return pass ? pass->GetTextureStaging(idx) : nullptr;
-}
-
-std::shared_ptr<RenderTarget> RenderingEngine::GetPassTexture(UINT timing, UINT type, UINT idx)
-{
-	RenderingPass* pass = FindPass(timing, type);
-	return pass ? pass->GetTexture(idx) : nullptr;
-}
-
 void RenderingEngine::CopyPassTexture(D3D12_CPU_DESCRIPTOR_HANDLE dest, UINT timing, UINT type, UINT idx)
 {
-	std::shared_ptr<RenderTarget> src = GetPassTextureStaging(timing, type, idx);
+	RenderingPass* pass = FindPass(timing, type);
+	assert(pass);
+	RenderTarget* src = pass->GetTexture(idx);
 	assert(src);
 	RenderingResource::CopyTexture(src->GetHandleSRV().hCPU, dest);
 }

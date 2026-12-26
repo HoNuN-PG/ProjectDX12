@@ -86,11 +86,9 @@ private:
 	// テクスチャ（パス固有のテクスチャを持たない場合は空を返す）
 public:
 
-	virtual std::shared_ptr<RenderTarget> GetTextureStaging(UINT idx) { return nullptr; }
-	virtual std::shared_ptr<RenderTarget> GetTexture(UINT idx) { return nullptr; }
-	virtual DescriptorHeap::Handle GetTextureStagingRTV(UINT idx) { return DescriptorHeap::Handle(); }
-	virtual DescriptorHeap::Handle GetTextureRTV(UINT idx) { return DescriptorHeap::Handle(); }
-	virtual DescriptorHeap::Handle GetTextureStagingSRV(UINT idx) { return DescriptorHeap::Handle(); }
+	// テクスチャの実体
+	virtual RenderTarget* GetTexture(UINT idx) { return nullptr; }
+	// シェーダーから参照するSRV
 	virtual DescriptorHeap::Handle GetTextureSRV(UINT idx) { return DescriptorHeap::Handle(); }
 	std::vector<DXGI_FORMAT> GetPassFormat() { return PassFormats; }
 
