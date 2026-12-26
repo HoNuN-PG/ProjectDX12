@@ -22,6 +22,8 @@ class CameraBase;
 class LightBase;
 class Copy;
 class Gauss;
+class DeferredLighting;
+class RenderingDebugView;
 
 class RenderingEngine
 {
@@ -54,8 +56,8 @@ public:
 private:
 
 	std::unique_ptr<MeshBuffer>	pScreen; // 全画面描画用の四角形（Copy・Gauss・ポストプロセスで共有するため先に宣言する）
-	std::unique_ptr<Copy>	pCopy; // テクスチャのコピー処理
-	std::unique_ptr<Gauss>	pGauss;	// ガウスぼかし処理（Copyクラスを使用する）
+	std::unique_ptr<Copy> pCopy; // テクスチャのコピー処理
+	std::unique_ptr<Gauss> pGauss;	// ガウスぼかし処理（Copyクラスを使用する）
 
 	// ====================
 	// 環境オブジェクト
@@ -97,21 +99,7 @@ private:
 		MAX_GBUFFER
 	};
 
-public:
-
-	/// <summary>
-	/// ディファードデータ
-	/// </summary>
-	struct DeferredData
-	{
-		std::unique_ptr<RootSignature> pRootSignatureData;
-		std::unique_ptr<PipelineState> pPipelineData;
-		std::vector<std::unique_ptr<ConstantBuffer>> Params;
-	};
-
-private:
-
-	DeferredData DeferredLightingShader;
+	std::unique_ptr<DeferredLighting> pDeferredLighting;	// GBufferを使ったライティング処理
 	
 	// ====================
 	// レンダリングオブジェクト
@@ -214,9 +202,15 @@ private:
 	// 描画タイミングとパスの種類からパスを検索（見つからなければnullptr）
 	RenderingPass* FindPass(UINT timing, UINT type);
 
-	std::unique_ptr<class ShadowPass> ShadowMapsPass;			// シャドウマップパス
-	std::unique_ptr<RenderingPass> ODepthNormalPass;		// 不透明深度法線パス
-	std::unordered_map<UINT, PASSES> RenderingPasses;		// key=描画タイミング,value=描画パス群
+	std::unique_ptr<class ShadowPass> ShadowMapsPass; // シャドウマップパス
+	std::unique_ptr<RenderingPass> ODepthNormalPass; // 不透明深度法線パス
+	std::unordered_map<UINT, PASSES> RenderingPasses; // key=描画タイミング,value=描画パス群
+
+	// ====================
+	// デバッグ表示
+private:
+
+	std::unique_ptr<RenderingDebugView> pDebugView;	// 各バッファのImGui表示
 
 	// ====================
 	// レンダリング関数
@@ -235,15 +229,12 @@ private:
 	void AfterOpaqueDepthNormalRendering();
 	void EnvironmentRendering();
 	void DeferredRendering();
-	void DeferredLighting();
+	void DeferredLightingRendering();
 	void ForwardRendering();
 	void TranslucentDepthNormalRendering();
 	void ObjectPostProcessRendering();
 	void CanvasPostProcessRendering();
-	void ViewShadowMaps();
-	void ViewDepthNormal();
-	void ViewGBuffers();
-	void ViewPasses();
+	void DebugViewRendering();
 
 };
 

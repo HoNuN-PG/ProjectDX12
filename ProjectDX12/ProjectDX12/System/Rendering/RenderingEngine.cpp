@@ -2,18 +2,18 @@
 #include "Component/Rendering/RenderingComponent.h"
 #include "GameObject/Camera/CameraBase.h"
 #include "GameObject/Light/LightBase.h"
-#include "imgui/imguiImage.h"
 #include "Scene/SceneBase.h"
 #include "Scene/SceneManager.h"
 #include "System/GameObject/GameObject.h"
 #include "System/Rendering/ConstantBuffer/ConstantWVP.h"
-#include "System/Rendering/Pass/CustomDepthNormalPass.h"
 #include "System/Rendering/Pass/DepthNormalPass.h"
 #include "System/Rendering/Pass/ShadowPass.h"
 #include "System/Rendering/Volume/Blur.h"
 #include "System/Rendering/Volume/Copy.h"
 #include "System/Rendering/Volume/volume.h"
+#include "System/Rendering/DeferredLighting.h"
 #include "System/Rendering/GlobalResourceKey.h"
+#include "System/Rendering/RenderingDebugView.h"
 #include "System/Rendering/RenderingEngine.h"
 #include "System/DirectX.h"
 #include "System/Input.h"
@@ -26,56 +26,6 @@ void RenderingEngine::Init()
 {
 	// ヒープとグローバルリソース
 	Resource.Init();
-
-	// ディファードシェーダー
-	{
-		// ルートシグネチャ
-		{
-			RootSignature::Parameter param[] =
-			{
-				{D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_PIXEL},
-				{D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 1, D3D12_SHADER_VISIBILITY_PIXEL},
-				{D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 2, 1, D3D12_SHADER_VISIBILITY_PIXEL},
-				{D3D12_DESCRIPTOR_RANGE_TYPE_CBV, 0, 1, D3D12_SHADER_VISIBILITY_PIXEL},
-				{D3D12_DESCRIPTOR_RANGE_TYPE_CBV, 1, 1, D3D12_SHADER_VISIBILITY_PIXEL},
-				{D3D12_DESCRIPTOR_RANGE_TYPE_CBV, 2, 1, D3D12_SHADER_VISIBILITY_PIXEL},
-			};
-			RootSignature::Description rootsignature =
-			{
-				param,
-				_countof(param)
-			};
-			DeferredLightingShader.pRootSignatureData = std::make_unique<RootSignature>(rootsignature);
-		}
-		// パイプライン
-		{
-			std::vector<DXGI_FORMAT> formats = { Resource.GetGlobalTextureFormat(GlobalTextureResourceKey::DeferredAlbedoTexture) };
-			PipelineState::Description desc = {
-				L"",
-				L"",
-				L"../game/assets/shader/VS_Sprite.cso",
-				L"../game/assets/shader/PS_DeferredLighting.cso",
-				DeferredLightingShader.pRootSignatureData->Get(),
-				PipelineState::IED_POS_TEX,
-				PipelineState::IED_POS_TEX_COUNT,
-				D3D12_CULL_MODE_BACK,
-				formats,
-				FALSE,
-			};
-
-			DeferredLightingShader.pPipelineData = std::make_unique<PipelineState>(desc);
-		}
-		// パラメーター定数バッファ
-		{
-			ConstantBuffer::Description desc = {};
-			desc.pHeap = Resource.GetHeap();
-			// Params
-			desc.size = sizeof(DirectX::XMFLOAT4X4);
-			DeferredLightingShader.Params.push_back(std::make_unique<ConstantBuffer>(desc)); // カメラ
-			DeferredLightingShader.Params.push_back(std::make_unique<ConstantBuffer>(desc)); // ライト
-			DeferredLightingShader.Params.push_back(std::make_unique<ConstantBuffer>(desc)); // VPINV
-		}
-	}
 
 	// 汎用クラス作成
 	{
@@ -96,6 +46,7 @@ void RenderingEngine::Init()
 	}
 	pCopy = std::make_unique<Copy>(*pScreen);
 	pGauss = std::make_unique<Gauss>(*pCopy, *pScreen);
+	pDeferredLighting = std::make_unique<DeferredLighting>(Resource, *pScreen);
 
 	// レンダリングパス
 	ShadowMapsPass = std::make_unique<ShadowPass>(*this);
@@ -106,15 +57,20 @@ void RenderingEngine::Init()
 	// ポストプロセス
 	ObjectPostProcess = std::make_unique<PostProcess>(*pScreen);
 	CanvasPostProcess = std::make_unique<PostProcess>(*pScreen);
+
+	// デバッグ表示
+	pDebugView = std::make_unique<RenderingDebugView>(Resource);
 }
 
 void RenderingEngine::Uninit()
 {
+	pDebugView.reset();
 	RenderingPasses.clear();
 	CanvasPostProcess.reset();
 	ObjectPostProcess.reset();
 	ODepthNormalPass.reset();
 	ShadowMapsPass.reset();
+	pDeferredLighting.reset();
 	pGauss.reset();
 	pCopy.reset();
 	pScreen.reset();
@@ -186,7 +142,7 @@ void RenderingEngine::Draw()
 	// ディファード描画
 	CurrentRenderingTiming = Material::Deferred;
 	DeferredRendering();
-	DeferredLighting();
+	DeferredLightingRendering();
 	// フォワード描画
 	CurrentRenderingTiming = Material::Forward;
 	ForwardRendering();
@@ -199,11 +155,8 @@ void RenderingEngine::Draw()
 	CanvasPostProcessRendering();
 	// メインテクスチャへのコピー
 	pCopy->ExecuteCopy2BBuffer(Resource.GetHeap(), Resource.GetGlobalTextureSRV(GlobalTextureResourceKey::MainTexture).hGPU);
-	// バッファ描画
-	ViewShadowMaps();
-	ViewDepthNormal();
-	ViewGBuffers();
-	ViewPasses();
+	// デバッグ表示
+	DebugViewRendering();
 
 	// 最終的にバックバッファに描画
 	auto hRTV = GetBBuffer();
@@ -388,53 +341,13 @@ void RenderingEngine::DeferredRendering()
 	}
 }
 
-void RenderingEngine::DeferredLighting()
+void RenderingEngine::DeferredLightingRendering()
 {
-	// ターゲット化
-	Resource.GetGlobalStagingRenderTarget(GlobalTextureResourceKey::MainTexture)->SRV2RTV();
-
-	// RTVの設定
-	D3D12_CPU_DESCRIPTOR_HANDLE rtvs[] = 
-	{
-		Resource.GetGlobalStagingRenderTarget(GlobalTextureResourceKey::MainTexture)->GetHandleRTV().hCPU,
-	};
-	SetRenderTarget(_countof(rtvs), rtvs);
-
-	// 定数バッファ構築
-	GetDevice()->CopyDescriptorsSimple(
-		(UINT)2,
-		DeferredLightingShader.Params[0]->GetHandle().hCPU,
-		Resource.GetGlobalConstantBufferResource(GlobalConstantBufferResourceKey::Camera).hCPU,
-		D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV
-	);
-	DirectX::XMFLOAT4X4 vpInv = CameraBase::GetMainViewProjectionInvMatrix();
-	DeferredLightingShader.Params[2]->Write(&vpInv);
-
-	// 各種オブジェクトをバインド
-	ID3D12DescriptorHeap* heaps[] =
-	{
-		Resource.GetHeap()->Get(),
-	};
-	DescriptorHeap::Bind(heaps, 1);
-	DeferredLightingShader.pPipelineData->Bind();
-
-	// MainTextureを取得
-	D3D12_GPU_DESCRIPTOR_HANDLE desc[] = 
-	{
-		Resource.GetGlobalTextureSRV(GlobalTextureResourceKey::DeferredAlbedoTexture).hGPU,
+	pDeferredLighting->Draw(
 		ODepthNormalPass->GetTextureSRV(OpaqueDepthNormalPass::NormalTexture).hGPU,
 		ODepthNormalPass->GetTextureSRV(OpaqueDepthNormalPass::DepthTexture).hGPU,
-		DeferredLightingShader.Params[0].get()->GetHandle().hGPU,
-		DeferredLightingShader.Params[1].get()->GetHandle().hGPU,
-		DeferredLightingShader.Params[2].get()->GetHandle().hGPU,
-	};
-	DeferredLightingShader.pRootSignatureData->Bind(desc, _countof(desc));
-
-	// 描画
-	pScreen->Draw();
-
-	// リソース化
-	Resource.GetGlobalStagingRenderTarget(GlobalTextureResourceKey::MainTexture)->RTV2SRV();
+		CameraBase::GetMainViewProjectionInvMatrix()
+	);
 }
 
 void RenderingEngine::ForwardRendering()
@@ -474,83 +387,11 @@ void RenderingEngine::CanvasPostProcessRendering()
 	CanvasPostProcess->Draw();
 }
 
-void RenderingEngine::ViewShadowMaps()
+void RenderingEngine::DebugViewRendering()
 {
-	static const ImVec2 size = { 480,480 };
-
-	ImGui::Begin("ShadowMaps");
-	{
-		ImGui::Text("ShadowMap1");
-		ImGui::Image(ImGUIImage::GetInstance()->GetImage(
-			Resource.GetHeap(),
-			ShadowMapsPass->GetTextureSRV(ShadowPass::Near).hGPU), size);
-		ImGui::Text("ShadowMap2");
-		ImGui::Image(ImGUIImage::GetInstance()->GetImage(
-			Resource.GetHeap(),
-			ShadowMapsPass->GetTextureSRV(ShadowPass::Middle).hGPU), size);
-		ImGui::Text("ShadowMap3");
-		ImGui::Image(ImGUIImage::GetInstance()->GetImage(
-			Resource.GetHeap(),
-			ShadowMapsPass->GetTextureSRV(ShadowPass::Far).hGPU), size);
-		ImGui::Text("VSMShadowMap1");
-		ImGui::Image(ImGUIImage::GetInstance()->GetImage(
-			Resource.GetHeap(),
-			ShadowMapsPass->GetTextureSRV(ShadowPass::NearVSM).hGPU), size);
-		ImGui::Text("VSMShadowMap2");
-		ImGui::Image(ImGUIImage::GetInstance()->GetImage(
-			Resource.GetHeap(),
-			ShadowMapsPass->GetTextureSRV(ShadowPass::MiddleVSM).hGPU), size);
-		ImGui::Text("VSMShadowMap3");
-		ImGui::Image(ImGUIImage::GetInstance()->GetImage(
-			Resource.GetHeap(),
-			ShadowMapsPass->GetTextureSRV(ShadowPass::FarVSM).hGPU), size);
-	}
-	ImGui::End();
-}
-
-void RenderingEngine::ViewDepthNormal()
-{
-	ImGui::Begin("DepthNormal");
-	{
-		ImGui::Text("Depth");
-		ImGui::Image(ImGUIImage::GetInstance()->GetImage(
-			Resource.GetHeap(),
-			ODepthNormalPass->GetTexture(OpaqueDepthNormalPass::DepthTexture).get()), { 240,135 });
-		ImGui::Text("Normal");
-		ImGui::Image(ImGUIImage::GetInstance()->GetImage(
-			Resource.GetHeap(),
-			ODepthNormalPass->GetTexture(OpaqueDepthNormalPass::NormalTexture).get()), { 240,135 });
-	}
-	ImGui::End();
-}
-
-void RenderingEngine::ViewGBuffers()
-{
-	ImGui::Begin("GBuffers");
-	{
-		ImGui::Text("DeferredAlbedo");
-		ImGui::Image(ImGUIImage::GetInstance()->GetImage(
-			Resource.GetHeap(), 
-			Resource.GetGlobalTextureSRV(GlobalTextureResourceKey::DeferredAlbedoTexture).hGPU), { 240,135 });
-	}
-	ImGui::End();
-}
-
-void RenderingEngine::ViewPasses()
-{
-	ImGui::Begin("Passes");
-	RenderingPass* customDepthNormal = 
-		GetRenderingPass<RenderingPass>(Material::RenderingTiming::AfterOpaqueDepthNormal, RenderingPass::CustomDepthNormal);
-	if (customDepthNormal)
-	{
-		ImGui::Text("CustomDepthNormal");
-		ImGui::Image(
-			ImGUIImage::GetInstance()->GetImage(
-				Resource.GetHeap(),
-				customDepthNormal->GetTexture(CustomDepthNormalPass::DepthTexture).get()
-				), 
-{240,135}
-			);
-	}
-	ImGui::End();
+	pDebugView->Draw(
+		*ShadowMapsPass,
+		*ODepthNormalPass,
+		FindPass(Material::RenderingTiming::AfterOpaqueDepthNormal, RenderingPass::CustomDepthNormal)
+	);
 }

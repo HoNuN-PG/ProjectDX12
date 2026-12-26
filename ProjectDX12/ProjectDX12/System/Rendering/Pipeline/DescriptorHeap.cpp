@@ -18,6 +18,7 @@ DescriptorHeap::DescriptorHeap(Description desc)
 	Type = heap.Type = desc.heapType;
 
 	// シェーダーから参照するか
+	// CopyDescriptorsSimpleのコピー元としてシェーダーから参照しないディスクリプタを使用する必要がある
 	if (desc.staging)
 	{
 		heap.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;

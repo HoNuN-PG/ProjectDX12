@@ -212,6 +212,8 @@
     <ClCompile Include="System\Rendering\Pipeline\DescriptorHeap.cpp" />
     <ClCompile Include="System\Rendering\Pipeline\PipelineState.cpp" />
     <ClCompile Include="System\Rendering\Pipeline\RootSignature.cpp" />
+    <ClCompile Include="System\Rendering\DeferredLighting.cpp" />
+    <ClCompile Include="System\Rendering\RenderingDebugView.cpp" />
     <ClCompile Include="System\Rendering\RenderingEngine.cpp" />
     <ClCompile Include="System\Rendering\RenderingResource.cpp" />
     <ClCompile Include="System\Rendering\Texture\DepthStencil.cpp" />
@@ -264,6 +266,8 @@
     <ClInclude Include="System\Rendering\Pipeline\DescriptorHeap.h" />
     <ClInclude Include="System\Rendering\Pipeline\PipelineState.h" />
     <ClInclude Include="System\Rendering\Pipeline\RootSignature.h" />
+    <ClInclude Include="System\Rendering\DeferredLighting.h" />
+    <ClInclude Include="System\Rendering\RenderingDebugView.h" />
     <ClInclude Include="System\Rendering\RenderingEngine.h" />
     <ClInclude Include="System\Rendering\RenderingResource.h" />
     <ClInclude Include="System\Rendering\Texture\DepthStencil.h" />

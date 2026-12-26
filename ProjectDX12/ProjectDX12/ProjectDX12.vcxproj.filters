@@ -135,6 +135,12 @@
     <ClCompile Include="System\DirectX.cpp">
       <Filter>System</Filter>
     </ClCompile>
+    <ClCompile Include="System\Rendering\DeferredLighting.cpp">
+      <Filter>System\Rendering</Filter>
+    </ClCompile>
+    <ClCompile Include="System\Rendering\RenderingDebugView.cpp">
+      <Filter>System\Rendering</Filter>
+    </ClCompile>
     <ClCompile Include="System\Rendering\RenderingEngine.cpp">
       <Filter>System\Rendering</Filter>
     </ClCompile>
@@ -282,6 +288,12 @@
       <Filter>System</Filter>
     </ClInclude>
     <ClInclude Include="System\Rendering\GlobalResourceKey.h">
+      <Filter>System\Rendering</Filter>
+    </ClInclude>
+    <ClInclude Include="System\Rendering\DeferredLighting.h">
+      <Filter>System\Rendering</Filter>
+    </ClInclude>
+    <ClInclude Include="System\Rendering\RenderingDebugView.h">
       <Filter>System\Rendering</Filter>
     </ClInclude>
     <ClInclude Include="System\Rendering\RenderingEngine.h">
