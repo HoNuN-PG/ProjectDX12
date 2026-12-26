@@ -96,7 +96,7 @@ void RenderingEngine::Draw()
 
 		// ƒJƒƒ‰
 		pRenderCamera->DrawImGUI();
-		DirectX::XMFLOAT4X4 camera;
+		DirectX::XMFLOAT4X4 camera = {};
 		camera._11 = pRenderCamera->GetPosition().x;
 		camera._12 = pRenderCamera->GetPosition().y;
 		camera._13 = pRenderCamera->GetPosition().z;
@@ -109,7 +109,7 @@ void RenderingEngine::Draw()
 		Resource.WriteGlobalConstantBufferResource(GlobalConstantBufferResourceKey::Camera, &camera);
 
 		// ƒ‰ƒCƒg
-		DirectX::XMFLOAT4X4 light;
+		DirectX::XMFLOAT4X4 light = {};
 		light._11 = pLight->GetPosition().x;
 		light._12 = pLight->GetPosition().y;
 		light._13 = pLight->GetPosition().z;

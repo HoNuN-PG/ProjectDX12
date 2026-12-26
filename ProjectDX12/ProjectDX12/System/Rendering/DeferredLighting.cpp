@@ -33,7 +33,7 @@ void DeferredLighting::Load()
 	}
 	// パイプライン
 	{
-		std::vector<DXGI_FORMAT> formats = { pResource->GetGlobalTextureFormat(GlobalTextureResourceKey::DeferredAlbedoTexture) };
+		std::vector<DXGI_FORMAT> formats = { pResource->GetGlobalTextureFormat(GlobalTextureResourceKey::MainTexture) };
 		PipelineState::Description desc = {
 			L"",
 			L"",
