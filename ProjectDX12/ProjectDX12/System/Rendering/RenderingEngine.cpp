@@ -2,8 +2,6 @@
 #include "Component/Rendering/RenderingComponent.h"
 #include "GameObject/Camera/CameraBase.h"
 #include "GameObject/Light/LightBase.h"
-#include "Scene/SceneBase.h"
-#include "Scene/SceneManager.h"
 #include "System/GameObject/GameObject.h"
 #include "System/Rendering/ConstantBuffer/ConstantWVP.h"
 #include "System/Rendering/Pass/CanvasPass.h"
@@ -65,8 +63,8 @@ void RenderingEngine::Init()
 	InitPass(*pCanvasPass);
 
 	// ポストプロセス
-	ObjectPostProcess = std::make_unique<PostProcess>(*pScreen);
-	CanvasPostProcess = std::make_unique<PostProcess>(*pScreen);
+	ObjectPostProcess = std::make_unique<PostProcess>(*this, *pScreen);
+	CanvasPostProcess = std::make_unique<PostProcess>(*this, *pScreen);
 
 	// デバッグ表示
 	pDebugView = std::make_unique<RenderingDebugView>(Resource);

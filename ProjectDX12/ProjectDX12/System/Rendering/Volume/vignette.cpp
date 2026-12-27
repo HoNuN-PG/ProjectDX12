@@ -1,6 +1,5 @@
 
 #include "imgui/imgui.h"
-#include "Scene/SceneManager.h"
 #include "System/Rendering/ConstantBuffer/ConstantBuffer.h"
 #include "System/Rendering/Volume/Copy.h"
 #include "System/Rendering/Volume/vignette.h"
@@ -46,9 +45,7 @@ void Vignette::Init()
 	// MainTextureのSRV（ステージングは作り直されないので1回だけコピー）
 	{
 		MainTextureSRV = pHeap->Allocate();
-		RenderingEngine* engine = SceneManager::GetRenderingEngine();
-		assert(engine);
-		engine->GetResource().CopyGlobalTexture(MainTextureSRV.hCPU, GlobalTextureResourceKey::MainTexture);
+		pEngine->GetResource().CopyGlobalTexture(MainTextureSRV.hCPU, GlobalTextureResourceKey::MainTexture);
 	}
 	// パラメーター定数バッファ
 	{
@@ -89,7 +86,5 @@ void Vignette::Draw()
 	ScreenDraw(targets, pHeap->Get(), handle, _countof(handle), pRootSignatureData.get(), pPipelineData[0].get(), pScreen);
 
 	// MainTextureに張り付け
-	RenderingEngine* engine = SceneManager::GetRenderingEngine();
-	assert(engine);
-	engine->GetCopy()->ExecuteCopy(pHeap.get(), pPostProcessRTV.get()->GetHandleSRV().hGPU, engine->GetResource().GetGlobalStagingRenderTarget(GlobalTextureResourceKey::MainTexture));
+	pEngine->GetCopy()->ExecuteCopy(pHeap.get(), pPostProcessRTV.get()->GetHandleSRV().hGPU, pEngine->GetResource().GetGlobalStagingRenderTarget(GlobalTextureResourceKey::MainTexture));
 }

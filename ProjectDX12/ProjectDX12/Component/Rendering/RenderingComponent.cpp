@@ -1,6 +1,5 @@
 
 #include "Component/Rendering/RenderingComponent.h"
-#include "Scene/SceneManager.h"
 #include "System/GameObject/GameObject.h"
 #include "System/Rendering/ConstantBuffer/ConstantWVP.h"
 #include "System/Rendering/RenderingEngine.h"
@@ -16,17 +15,15 @@ void RenderingComponent::Draw()
 	pMaterialRegistry->Register2RenderingEngine(Owner);
 }
 
-void RenderingComponent::Rendering()
+void RenderingComponent::Rendering(RenderingEngine& engine)
 {
-	RenderingEngine* engine = SceneManager::GetRenderingEngine();
-	assert(engine);
-
 	// 現在の描画タイミング・パスで描画するマテリアルを取得
 	const std::vector<MaterialRegistry::MeshMaterialInfo> infos =
-		pMaterialRegistry->GetRenderingMaterial(engine->GetCurrentRenderingTiming(), engine->GetCurrentRenderingPassType());
+		pMaterialRegistry->GetRenderingMaterial(engine.GetCurrentRenderingTiming(), engine.GetCurrentRenderingPassType());
 	if (infos.empty()) { return; }
 
-	const ConstantWVP wvp = CalcConstantWVP::Calc3DMatrix(Owner->GetWorldMatrix());
+	assert(engine.GetCamera());
+	const ConstantWVP wvp = CalcConstantWVP::Calc3DMatrix(Owner->GetWorldMatrix(), *engine.GetCamera());
 	for (const MaterialRegistry::MeshMaterialInfo& info : infos)
 	{
 		// 読み込みに失敗した、またはモデルに無いメッシュは描画しない

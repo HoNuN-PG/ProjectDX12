@@ -8,6 +8,8 @@
 #include "Model/MeshBuffer.h"
 #include "System/Component/Component.h"
 
+class RenderingEngine;
+
 /// <summary>
 /// 描画コンポーネント
 /// </summary>
@@ -30,7 +32,8 @@ public:
 	/// <summary>
 	/// 現在の描画タイミング・パスに対応するメッシュを描画（描画パスから呼ばれる）
 	/// </summary>
-	virtual void Rendering();
+	/// <param name="engine">描画中のレンダリングエンジン</param>
+	virtual void Rendering(RenderingEngine& engine);
 
 public:
 

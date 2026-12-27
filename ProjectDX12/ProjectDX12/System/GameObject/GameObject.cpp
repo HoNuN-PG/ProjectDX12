@@ -1,7 +1,5 @@
 
 #include "Component/Rendering/RenderingComponent.h"
-#include "Scene/SceneBase.h"
-#include "Scene/SceneManager.h"
 #include "System/GameObject/GameObject.h"
 #include "System/Rendering/RenderingEngine.h"
 
@@ -69,7 +67,7 @@ void GameObject::RenderingBase()
 	Rendering();
 	for (RenderingComponent* comp : RenderingComponents)
 	{
-		comp->Rendering();
+		comp->Rendering(*pEngine);
 	}
 }
 

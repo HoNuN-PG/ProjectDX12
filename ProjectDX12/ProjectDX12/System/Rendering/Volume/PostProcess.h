@@ -14,7 +14,7 @@ class PostProcess
 {
 public:
 
-	explicit PostProcess(MeshBuffer& screen) : pScreen(&screen) {};
+	PostProcess(RenderingEngine& engine, MeshBuffer& screen) : pEngine(&engine), pScreen(&screen) {};
 	~PostProcess();
 	void Update();
 	void Draw();
@@ -26,7 +26,7 @@ public:
 	{
 		std::unique_ptr<T> volume = std::make_unique<T>();
 		T* ptr = volume.get();
-		ptr->SetScreen(*pScreen);
+		ptr->SetOwner(*pEngine, *pScreen);
 		ptr->Init();
 		Volumes.push_back(std::move(volume));
 		return ptr;
@@ -46,6 +46,7 @@ public:
 
 private:
 
+	RenderingEngine* pEngine; // PostProcessを所有しているため参照が保証されている
 	MeshBuffer* pScreen; // 全画面描画用の四角形（RenderingEngineが所有しPostProcessより長生きする）
 	std::list<std::unique_ptr<Volume>> Volumes;
 

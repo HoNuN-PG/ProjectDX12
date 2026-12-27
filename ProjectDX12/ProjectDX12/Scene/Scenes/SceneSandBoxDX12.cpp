@@ -31,6 +31,7 @@ HRESULT SceneSandBoxDX12::Init()
 
 	// ƒ}ƒeƒŠƒAƒ‹ì¬
 	Material::Description desc;
+	desc.pEngine = GetRenderingEngine();
 	desc.pHeap = pHeap.get();
 
 	// SkyBox

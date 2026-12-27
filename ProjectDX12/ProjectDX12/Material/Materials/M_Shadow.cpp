@@ -1,6 +1,5 @@
 
 #include "Material/Materials/M_Shadow.h"
-#include "Scene/SceneManager.h"
 #include "System/Rendering/Pass/ShadowPass.h"
 #include "System/Rendering/GlobalResourceKey.h"
 #include "System/Rendering/RenderingEngine.h"
@@ -28,11 +27,8 @@ PipelineState::Description M_ShadowMapsBase::CreateShadowMapsPipelineDesc(const 
 
 void M_ShadowMapsBase::Bind(UINT materialinstance)
 {
-	RenderingEngine* engine = SceneManager::GetRenderingEngine();
-	assert(engine);
-
 	// 描画中のカスケード番号はシャドウパスが持っている
-	ShadowPass* pass = engine->GetRenderingPass<ShadowPass>(Timing, PassType);
+	ShadowPass* pass = pEngine->GetRenderingPass<ShadowPass>(Timing, PassType);
 	assert(pass);
 	SetHandle(CascadeParamIdx, CascadeCBVs[pass->GetCurrentCascade()]);
 
@@ -69,9 +65,6 @@ void M_OpaqueSimpleShadowMaps::Initialize(Description desc)
 
 void M_ShadowRecieverBase::AddShadowRecieverParameters()
 {
-	RenderingEngine* engine = SceneManager::GetRenderingEngine();
-	assert(engine);
-
 	const DescriptorHeap::Handle camera = CopyGlobalConstantBuffer(GlobalConstantBufferResourceKey::Camera);
 	const DescriptorHeap::Handle light = CopyGlobalConstantBuffer(GlobalConstantBufferResourceKey::Light);
 	const DescriptorHeap::Handle reciever = CopyGlobalConstantBuffer(GlobalConstantBufferResourceKey::ShadowReciever);
@@ -91,7 +84,7 @@ void M_ShadowRecieverBase::AddShadowRecieverParameters()
 	for (UINT i = 0; i < ShadowParam::CASCADE_COUNT; ++i)
 	{
 		const DescriptorHeap::Handle srv = pHeap->Allocate();
-		engine->CopyPassTexture(srv.hCPU, Material::Shadow, 0, firstTexture + i);
+		pEngine->CopyPassTexture(srv.hCPU, Material::Shadow, 0, firstTexture + i);
 		AddSRV(D3D12_SHADER_VISIBILITY_PIXEL, 10 + i, srv);
 	}
 }

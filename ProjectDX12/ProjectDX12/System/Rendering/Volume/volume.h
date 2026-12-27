@@ -11,6 +11,8 @@
 #include "System/Rendering/Pipeline/RootSignature.h"
 #include "System/Rendering/Texture/RenderTarget.h"
 
+class RenderingEngine;
+
 /**
  * @class Volume
  * @brief ポストプロセス本体
@@ -35,7 +37,7 @@ protected:
 private:
 	
 	friend class PostProcess;
-	void SetScreen(MeshBuffer& screen) { pScreen = &screen; }
+	void SetOwner(RenderingEngine& engine, MeshBuffer& screen) { pEngine = &engine; pScreen = &screen; }
 	
 public:
 
@@ -58,6 +60,7 @@ protected:
 
 	std::unique_ptr<DescriptorHeap>	pHeap;
 	std::unique_ptr<DescriptorHeap>	pRTVHeap;
+	RenderingEngine* pEngine = nullptr; // PostProcessを所有しているため参照が保証されている（Initの前に設定される）
 	MeshBuffer* pScreen = nullptr; // 全画面描画用の四角形（RenderingEngineが所有しPostProcessより長生きする）
 	std::unique_ptr<RenderTarget> pPostProcessRTV;
 	std::unique_ptr<RootSignature> pRootSignatureData;

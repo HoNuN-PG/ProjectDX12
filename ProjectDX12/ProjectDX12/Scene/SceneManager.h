@@ -7,8 +7,6 @@
 
 #include "Scene/SceneBase.h"
 
-class CameraBase;
-
 class SceneManager
 {
 private:
@@ -35,8 +33,6 @@ public:
 public:
 
 	static SceneBase* GetCurrentScene(){ return Scenes[CurrentScene].get(); }
-	static class RenderingEngine* GetRenderingEngine(){ return Scenes[CurrentScene]->GetRenderingEngine(); }
-	static CameraBase* GetCamera();
 
 };
 

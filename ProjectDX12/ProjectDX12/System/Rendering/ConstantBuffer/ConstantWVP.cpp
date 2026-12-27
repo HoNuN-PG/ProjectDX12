@@ -2,11 +2,10 @@
 #include <DirectXMath.h>
 
 #include "GameObject/Camera/CameraBase.h"
-#include "Scene/SceneManager.h"
 #include "System/Rendering/ConstantBuffer/ConstantWVP.h"
 #include "System/DirectX.h"
 
-ConstantWVP CalcConstantWVP::Calc3DMatrix(DirectX::XMFLOAT3 Pos, DirectX::XMFLOAT3 Rot, DirectX::XMFLOAT3 Scale)
+ConstantWVP CalcConstantWVP::Calc3DMatrix(DirectX::XMFLOAT3 Pos, DirectX::XMFLOAT3 Rot, DirectX::XMFLOAT3 Scale, const CameraBase& Camera)
 {
 	// ワールドマトリクス計算
 	DirectX::XMMATRIX scale, rot, trans;
@@ -16,10 +15,10 @@ ConstantWVP CalcConstantWVP::Calc3DMatrix(DirectX::XMFLOAT3 Pos, DirectX::XMFLOA
 	DirectX::XMFLOAT4X4 world;
 	DirectX::XMStoreFloat4x4(&world, scale * rot * trans);
 
-	return Calc3DMatrix(world);
+	return Calc3DMatrix(world, Camera);
 }
 
-ConstantWVP CalcConstantWVP::Calc3DMatrix(const DirectX::XMFLOAT4X4& World)
+ConstantWVP CalcConstantWVP::Calc3DMatrix(const DirectX::XMFLOAT4X4& World, const CameraBase& Camera)
 {
 	ConstantWVP wvp;
 
@@ -32,9 +31,8 @@ ConstantWVP CalcConstantWVP::Calc3DMatrix(const DirectX::XMFLOAT4X4& World)
 	// ・行優先の場合はmul(v,M)
 	// ・列優先の場合はmul(M,v)
 	// =========
-	CameraBase* camera = SceneManager::GetCamera();
-	DirectX::XMStoreFloat4x4(&(wvp.view), DirectX::XMMatrixTranspose(DirectX::XMLoadFloat4x4(&camera->GetViewMatrix())));
-	DirectX::XMStoreFloat4x4(&(wvp.proj), DirectX::XMMatrixTranspose(DirectX::XMLoadFloat4x4(&camera->GetProjMatrix())));
+	DirectX::XMStoreFloat4x4(&(wvp.view), DirectX::XMMatrixTranspose(DirectX::XMLoadFloat4x4(&Camera.GetViewMatrix())));
+	DirectX::XMStoreFloat4x4(&(wvp.proj), DirectX::XMMatrixTranspose(DirectX::XMLoadFloat4x4(&Camera.GetProjMatrix())));
 
 	return wvp;
 }

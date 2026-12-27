@@ -1,6 +1,5 @@
 
 #include "Material/Material.h"
-#include "Scene/SceneManager.h"
 #include "System/Rendering/RenderingEngine.h"
 
 Material::Material()
@@ -8,17 +7,19 @@ Material::Material()
 	MaterialInstanceCount(0),
 	Timing(RenderingTiming::Forward),
 	PassType(RenderingPass::RenderingPassType::None),
+	pEngine(nullptr),
 	pHeap(nullptr)
 {
 }
 
 void Material::Initialize(std::shared_ptr<Material> material, Description desc)
 {
-	assert(desc.pHeap);
+	assert(desc.pEngine && desc.pHeap);
 	assert(material->RootParameters.empty()); // 初期化は一度だけ
 
 	material->Timing = desc.Timing;
 	material->PassType = desc.PassType;
+	material->pEngine = desc.pEngine;
 	material->pHeap = desc.pHeap;
 	material->Initialize(desc);
 }
@@ -71,10 +72,7 @@ void Material::SetHandle(UINT paramIdx, DescriptorHeap::Handle handle)
 
 DescriptorHeap::Handle Material::CopyGlobalConstantBuffer(UINT key)
 {
-	RenderingEngine* engine = SceneManager::GetRenderingEngine();
-	assert(engine);
-
-	const DescriptorHeap::Handle src = engine->GetResource().GetGlobalConstantBufferResource(key);
+	const DescriptorHeap::Handle src = pEngine->GetResource().GetGlobalConstantBufferResource(key);
 	assert(src.hCPU.ptr != 0);
 	const DescriptorHeap::Handle dest = pHeap->Allocate();
 	GetDevice()->CopyDescriptorsSimple(1, dest.hCPU, src.hCPU, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
@@ -83,14 +81,11 @@ DescriptorHeap::Handle Material::CopyGlobalConstantBuffer(UINT key)
 
 PipelineState::Description Material::CreatePipelineDesc(const Description& desc) const
 {
-	RenderingEngine* engine = SceneManager::GetRenderingEngine();
-	assert(engine);
-
 	PipelineState::Description pipeline = {};
 	pipeline.pInputLayout = PipelineState::IED_POS_NOR_TEX_COLOR; // メッシュシェーダーでは使用されない
 	pipeline.InputLayoutNum = PipelineState::IED_POS_NOR_TEX_COLOR_COUNT;
 	pipeline.CullMode = desc.CullMode;
-	pipeline.RenderTargetFormat = engine->GetPassFormat(Timing, PassType);
+	pipeline.RenderTargetFormat = pEngine->GetPassFormat(Timing, PassType);
 	pipeline.DepthTest = desc.DepthTest;
 	pipeline.DepthWrite = desc.DepthWrite;
 	return pipeline;

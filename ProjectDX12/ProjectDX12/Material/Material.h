@@ -14,6 +14,8 @@
 #include "System/Rendering/Pipeline/RootSignature.h"
 #include "System/Rendering/Texture/Texture.h"
 
+class RenderingEngine;
+
 /**
 * @class Material
 * @brief マテリアルの基底クラス
@@ -56,6 +58,7 @@ public:
 	/// </summary>
 	struct Description
 	{
+		RenderingEngine* pEngine = nullptr;
 		DescriptorHeap* pHeap = nullptr;
 		D3D12_CULL_MODE CullMode = D3D12_CULL_MODE_BACK;
 		BOOL DepthTest = TRUE;
@@ -257,6 +260,7 @@ public:
 	// 描画パイプライン
 protected:
 
+	RenderingEngine* pEngine; // マテリアルを使用するゲームオブジェクトと同じシーンが所有し、描画中は参照が保証されている
 	DescriptorHeap*	pHeap;
 
 private:

@@ -65,10 +65,3 @@ void SceneManager::Draw()
 {
 	if (Scenes[CurrentScene]) Scenes[CurrentScene]->DrawBase();
 }
-
-CameraBase* SceneManager::GetCamera()
-{
-	RenderingEngine* engine = GetRenderingEngine();
-	assert(engine);
-	return engine->GetCamera();
-}

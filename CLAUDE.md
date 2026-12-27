@@ -36,7 +36,7 @@ $msb = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe
 
 ### 起動とシーン
 - `System/StartUp.cpp`：ウィンドウ作成 → `InitDirectX`（`System/DirectX.*`：デバイス・コマンドリスト・スワップチェーン・フェンス。`GetDevice()`/`GetCommandList()` などのグローバル関数）→ `Input` → `ImGUIImage`（シングルトン）→ `SceneManager` の順で初期化し、メインループで `Update`/`Draw`
-- `SceneManager` は完全 static。`GetRenderingEngine()` で現在シーンのエンジンを取れる（グローバルアクセスの入口。減らす方向でリファクタ中）
+- `SceneManager` は完全 static で、シーンの切り替えと `Update`/`Draw` の呼び出しだけを行う。`RenderingEngine` をグローバルに取得する方法は無く、必要なクラスには渡す（マテリアルは `Material::Description::pEngine`、描画コンポーネントは `Rendering(RenderingEngine&)` の引数、パスと Volume はメンバの `pEngine`）
 - `SceneBase` が `RenderingEngine`（`unique_ptr`）と CBV/SRV ヒープを所有し、`GameObject` をレイヤー別に保持。具体的なシーンは `Scene/Scenes/SceneSandBoxDX12.cpp` で、マテリアル生成・パス／ボリューム追加・オブジェクト配置をここで行う
 
 ### GameObject / Component / Material
