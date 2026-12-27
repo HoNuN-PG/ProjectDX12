@@ -3,14 +3,6 @@
 
 #include "Model/sphere.h"
 
-void Sphere::Create(MaterialRegistry::SetupData materials)
-{
-	CreatePrimitive(0);
-	// マテリアル設定
-	pMaterialRegistry = std::make_unique<MaterialRegistry>();
-	pMaterialRegistry->SetUp(materials);
-}
-
 void Sphere::CreatePrimitive(unsigned int instanced)
 {
 	// 天球作成時の定数

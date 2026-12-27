@@ -22,13 +22,40 @@ public:
 	virtual void Init() override {};
 	virtual void Uninit() override {}
 	virtual void Update() override {}
-	virtual void Draw() override {}
-	virtual void Rendering() = 0;
+	/// <summary>
+	/// レンダリングエンジンに描画登録
+	/// </summary>
+	virtual void Draw() override;
+
+	/// <summary>
+	/// 現在の描画タイミング・パスに対応するメッシュを描画（描画パスから呼ばれる）
+	/// </summary>
+	virtual void Rendering();
 
 public:
 
 	// メッシュのマテリアルインスタンスを取得
 	virtual std::vector<Material::MaterialInstanceData> GetMeshMaterialInstances(UINT meshIdx) { return pMaterialRegistry->GetMaterialInstances(meshIdx); }
+
+protected:
+
+	/// <summary>
+	/// メッシュに割り当てるマテリアルの設定
+	/// </summary>
+	void SetUpMaterials(const MaterialRegistry::SetupData& materials);
+
+	/// <summary>
+	/// メッシュの数
+	/// </summary>
+	virtual UINT GetMeshCount() const = 0;
+
+	/// <summary>
+	/// メッシュの描画（マテリアルは設定済み）
+	/// </summary>
+	/// <param name="meshIdx">メッシュインデックス</param>
+	/// <param name="material">設定中のマテリアル</param>
+	/// <param name="materialInstance">マテリアルインスタンスインデックス</param>
+	virtual void DrawMesh(UINT meshIdx, Material& material, UINT materialInstance) = 0;
 
 protected:
 
@@ -50,6 +77,11 @@ public:
 
 protected:
 
+	virtual UINT GetMeshCount() const override { return static_cast<UINT>(pMesh.size()); }
+	virtual void DrawMesh(UINT meshIdx, Material& material, UINT materialInstance) override;
+
+protected:
+
 	// メッシュデータ
 	std::vector<std::unique_ptr<MeshBuffer>> pMesh;
 
@@ -65,6 +97,11 @@ public:
 	using RenderingComponent::RenderingComponent;
 
 	virtual ~MLRenderingComponent() {};
+
+protected:
+
+	virtual UINT GetMeshCount() const override { return static_cast<UINT>(pMesh.size()); }
+	virtual void DrawMesh(UINT meshIdx, Material& material, UINT materialInstance) override;
 
 protected:
 

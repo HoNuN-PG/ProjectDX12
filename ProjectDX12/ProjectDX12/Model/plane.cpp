@@ -1,14 +1,6 @@
 
 #include "Model/plane.h"
 
-void Plane::Create(MaterialRegistry::SetupData materials)
-{
-	CreatePrimitive(0);
-	// マテリアル設定
-	pMaterialRegistry = std::make_unique<MaterialRegistry>();
-	pMaterialRegistry->SetUp(materials);
-}
-
 void Plane::CreatePrimitive(unsigned int instanced)
 {
 	// スクリーン頂点

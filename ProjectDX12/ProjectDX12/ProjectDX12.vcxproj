@@ -194,6 +194,7 @@
     <ClCompile Include="Model\MaterialRegistry.cpp" />
     <ClCompile Include="Model\MeshBuffer.cpp" />
     <ClCompile Include="Model\Model.cpp" />
+    <ClCompile Include="Model\ModelLoader.cpp" />
     <ClCompile Include="Model\plane.cpp" />
     <ClCompile Include="Model\primitive.cpp" />
     <ClCompile Include="Model\sphere.cpp" />
@@ -250,6 +251,7 @@
     <ClInclude Include="Model\MaterialRegistry.h" />
     <ClInclude Include="Model\MeshBuffer.h" />
     <ClInclude Include="Model\Model.h" />
+    <ClInclude Include="Model\ModelLoader.h" />
     <ClInclude Include="Model\plane.h" />
     <ClInclude Include="Model\primitive.h" />
     <ClInclude Include="Model\sphere.h" />

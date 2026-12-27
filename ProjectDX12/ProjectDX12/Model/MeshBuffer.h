@@ -57,9 +57,6 @@ public:
 		UINT								vtxSize;
 		UINT								vtxCount;
 		std::vector<uint32_t>				indices;
-		const void*							pIdx;
-		DXGI_FORMAT							idxSize;
-		UINT								idxCount;
 	};
 
 public:

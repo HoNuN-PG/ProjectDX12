@@ -21,19 +21,11 @@ public:
 
 	using MRenderingComponent::MRenderingComponent;
 
-	virtual void Init() override {};
-	virtual void Uninit() override {}
-	virtual void Update() override {}
-	virtual void Draw() override;
-	virtual void Rendering() override;
-
-public:
-
 	virtual ~Primitive() {}
 
 public:
 
-	virtual void Create(MaterialRegistry::SetupData materials) = 0;
+	void Create(const MaterialRegistry::SetupData& materials);
 
 protected:
 

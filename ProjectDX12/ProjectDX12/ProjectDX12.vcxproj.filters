@@ -234,6 +234,9 @@
     <ClCompile Include="Model\Model.cpp">
       <Filter>Model</Filter>
     </ClCompile>
+    <ClCompile Include="Model\ModelLoader.cpp">
+      <Filter>Model</Filter>
+    </ClCompile>
     <ClCompile Include="Model\plane.cpp">
       <Filter>Model</Filter>
     </ClCompile>
@@ -414,6 +417,9 @@
       <Filter>Model</Filter>
     </ClInclude>
     <ClInclude Include="Model\Model.h">
+      <Filter>Model</Filter>
+    </ClInclude>
+    <ClInclude Include="Model\ModelLoader.h">
       <Filter>Model</Filter>
     </ClInclude>
     <ClInclude Include="Model\plane.h">

@@ -11,10 +11,6 @@ public:
 
 	virtual ~Plane() {}
 
-public:
-
-	virtual void Create(MaterialRegistry::SetupData materials) override;
-
 private:
 
 	virtual void CreatePrimitive(unsigned int instanced) override;
