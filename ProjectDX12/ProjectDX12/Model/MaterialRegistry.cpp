@@ -68,7 +68,6 @@ bool MaterialRegistry::IsRenderedIn(Material& material, UINT timing, UINT passTy
 	}
 	
 	// 描画タイミング・パスが一致するか？
-	// ここに来る時点で描画タイミングは同じ
 	// IsPassTypeUsed()がfalseならタイミングに対してパスが1つ=タイミングもパスも一致する
 	return !RenderingEngine::IsPassTypeUsed(timing) || material.GetPassType() == passType;
 }
