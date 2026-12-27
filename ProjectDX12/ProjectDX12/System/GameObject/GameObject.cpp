@@ -96,6 +96,22 @@ bool GameObject::Destroy()
 	return false;
 }
 
+void GameObject::RemoveDestroyedObjects(std::list<std::shared_ptr<GameObject>>& objects)
+{
+	objects.remove_if(
+		[](const std::shared_ptr<GameObject>& object)
+		{
+			// 削除するオブジェクトの子はUninitBaseでまとめて破棄される
+			if (object->Destroy())
+			{
+				return true;
+			}
+			RemoveDestroyedObjects(object->ChildGameObjects);
+			return false;
+		}
+	);
+}
+
 void GameObject::Add2RenderingEngine(UINT timing, UINT passType)
 {
 	pEngine->AddRenderObject(*this, timing, passType);

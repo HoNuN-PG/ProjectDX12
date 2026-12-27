@@ -58,6 +58,11 @@ public:
 	bool IsDestroy() { return bDestroy; }
 	bool Destroy();
 
+	/// <summary>
+	/// SetDestroyが呼ばれたオブジェクトをリストから削除（子オブジェクトも再帰的に処理する）
+	/// </summary>
+	static void RemoveDestroyedObjects(std::list<std::shared_ptr<GameObject>>& objects);
+
 protected:
 
 	bool bDestroy = false;

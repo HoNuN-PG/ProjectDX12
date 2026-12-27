@@ -65,17 +65,7 @@ void SceneBase::UpdateBase()
 	}
 	for (auto& objectList : GameObjects)
 	{
-		objectList.remove_if(
-			[](const std::shared_ptr<GameObject>& object) 
-			{
-				if (object->IsDestroy())
-				{
-					object->Destroy();
-					return true;
-				}
-				return false;
-			}
-		);
+		GameObject::RemoveDestroyedObjects(objectList);
 	}
 	Update();
 	UpdateDebugCamera();
