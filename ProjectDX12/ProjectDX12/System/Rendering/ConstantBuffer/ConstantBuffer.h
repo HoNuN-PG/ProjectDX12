@@ -36,4 +36,29 @@ private:
 
 };
 
+/// <summary>
+/// 型付きの定数バッファ
+/// 書き込むデータの型のサイズで確保する
+/// </summary>
+template<typename T>
+class TypedConstantBuffer
+{
+public:
+
+	explicit TypedConstantBuffer(DescriptorHeap* heap) : Buffer({ heap, static_cast<UINT>(sizeof(T)) }) {}
+
+public:
+
+	void Write(const T& data) { Buffer.Write(&data); }
+	
+public:
+	
+	DescriptorHeap::Handle GetHandle() { return Buffer.GetHandle(); }
+
+private:
+
+	ConstantBuffer Buffer;
+
+};
+
 #endif

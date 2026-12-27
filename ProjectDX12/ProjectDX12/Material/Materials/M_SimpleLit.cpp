@@ -1,150 +1,37 @@
 
 #include "Material/Materials/M_SimpleLit.h"
-#include "Scene/SceneManager.h"
 #include "System/Rendering/GlobalResourceKey.h"
-#include "System/Rendering/RenderingEngine.h"
 
 void M_SimpleLit::Initialize(Description desc)
 {
-	// 定数バッファ
-	{
-		ConstantBuffer::Description constant = {};
-		constant.pHeap = desc.pHeap;
-		// Params
-		constant.size = sizeof(DirectX::XMFLOAT4X4);
-		Params.push_back(std::make_unique<ConstantBuffer>(constant)); // カメラ
-		Params.push_back(std::make_unique<ConstantBuffer>(constant)); // ライト
-	}
+	// ルートパラメータ
+	AddWVP(D3D12_SHADER_VISIBILITY_VERTEX, 0);
+	AddCBV(D3D12_SHADER_VISIBILITY_PIXEL, 0, CopyGlobalConstantBuffer(GlobalConstantBufferResourceKey::Camera));
+	AddCBV(D3D12_SHADER_VISIBILITY_PIXEL, 1, CopyGlobalConstantBuffer(GlobalConstantBufferResourceKey::Light));
 
-	RootSignature::Parameter param[] = 
-	{
-		{D3D12_DESCRIPTOR_RANGE_TYPE_CBV, 0, 1, D3D12_SHADER_VISIBILITY_VERTEX},
-		{D3D12_DESCRIPTOR_RANGE_TYPE_CBV, 0, 1, D3D12_SHADER_VISIBILITY_PIXEL},
-		{D3D12_DESCRIPTOR_RANGE_TYPE_CBV, 1, 1, D3D12_SHADER_VISIBILITY_PIXEL},
-	};
-	RootSignature::Description rootsignature =
-	{
-		param,
-		_countof(param)
-	};
-
-	std::vector<DXGI_FORMAT> formats = { SceneManager::GetRenderingEngine()->GetPassFormat(Timing,PassType) };
-	PipelineState::Description pipeline = {
-		L"",
-		L"",
-		L"../game/assets/shader/VS_Object.cso",
-		L"../game/assets/shader/PS_SimpleLit.cso",
-		nullptr,
-		PipelineState::IED_POS_NOR_TEX_COLOR,
-		PipelineState::IED_POS_NOR_TEX_COLOR_COUNT,
-		desc.CullMode,
-		formats,
-		desc.DepthTest,
-		desc.DepthWrite,
-	};
-
-	Material::SetUp(
-		desc.pHeap,
-		rootsignature,
-		pipeline
-	);
-}
-
-void M_SimpleLit::Bind(UINT materialinstance)
-{
-	RenderingEngine* engine = SceneManager::GetRenderingEngine();
-	assert(engine);
-
-	// 定数バッファの設定
-	WriteParams(
-		(UINT)2, 
-		0,
-		engine->GetResource().GetGlobalConstantBufferResource(GlobalConstantBufferResourceKey::Camera).hCPU, 
-		D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV
-	);
-
-	D3D12_GPU_DESCRIPTOR_HANDLE desc[] =
-	{
-		WVP[materialinstance]->GetHandle().hGPU,
-		Params[0]->GetHandle().hGPU,
-		Params[1]->GetHandle().hGPU,
-	};
-	Material::BindBase(desc, _countof(desc));
+	// パイプライン
+	PipelineState::Description pipeline = CreatePipelineDesc(desc);
+	pipeline.VSFile = L"../game/assets/shader/VS_Object.cso";
+	pipeline.PSFile = L"../game/assets/shader/PS_SimpleLit.cso";
+	SetUp(pipeline);
 }
 
 void M_OpaqueSimpleLit::Initialize(Description desc)
 {
 	// 定数バッファ
-	{
-		ConstantBuffer::Description constant = {};
-		constant.pHeap = desc.pHeap;
-		// Params
-		constant.size = sizeof(DirectX::XMFLOAT4X4);
-		Params.push_back(std::make_unique<ConstantBuffer>(constant)); // カメラ
-		Params.push_back(std::make_unique<ConstantBuffer>(constant)); // ライト
-		constant.size = sizeof(CommonParam);
-		Params.push_back(std::make_unique<ConstantBuffer>(constant));
-	}
+	pCommon = std::make_unique<TypedConstantBuffer<CommonParam>>(pHeap);
+	pCommon->Write({ 0.2f });
 
-	RootSignature::Parameter param[] = 
-	{
-		{D3D12_DESCRIPTOR_RANGE_TYPE_CBV, 0, 1, D3D12_SHADER_VISIBILITY_VERTEX},
-		{D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_PIXEL},
-		{D3D12_DESCRIPTOR_RANGE_TYPE_CBV, 0, 1, D3D12_SHADER_VISIBILITY_PIXEL},
-		{D3D12_DESCRIPTOR_RANGE_TYPE_CBV, 1, 1, D3D12_SHADER_VISIBILITY_PIXEL},
-		{D3D12_DESCRIPTOR_RANGE_TYPE_CBV, 2, 1, D3D12_SHADER_VISIBILITY_PIXEL},
-	};
-	RootSignature::Description rootsignature =
-	{
-		param,
-		_countof(param)
-	};
+	// ルートパラメータ
+	AddWVP(D3D12_SHADER_VISIBILITY_VERTEX, 0);
+	AddTextureSRV(D3D12_SHADER_VISIBILITY_PIXEL, 0, 0); // アルベド
+	AddCBV(D3D12_SHADER_VISIBILITY_PIXEL, 0, CopyGlobalConstantBuffer(GlobalConstantBufferResourceKey::Camera));
+	AddCBV(D3D12_SHADER_VISIBILITY_PIXEL, 1, CopyGlobalConstantBuffer(GlobalConstantBufferResourceKey::Light));
+	AddCBV(D3D12_SHADER_VISIBILITY_PIXEL, 2, pCommon->GetHandle());
 
-	std::vector<DXGI_FORMAT> formats = { SceneManager::GetRenderingEngine()->GetPassFormat(Timing,PassType) };
-	PipelineState::Description pipeline = {
-		L"",
-		L"",
-		L"../game/assets/shader/VS_Object.cso",
-		L"../game/assets/shader/PS_OpaqueSimpleLit.cso",
-		nullptr,
-		PipelineState::IED_POS_NOR_TEX_COLOR,
-		PipelineState::IED_POS_NOR_TEX_COLOR_COUNT,
-		desc.CullMode,
-		formats,
-		desc.DepthTest,
-		desc.DepthWrite,
-	};
-
-	Material::SetUp(
-		desc.pHeap,
-		rootsignature,
-		pipeline
-	);
-
-	common.AlphaCut = 0.2f;
-}
-
-void M_OpaqueSimpleLit::Bind(UINT materialinstance)
-{
-	RenderingEngine* engine = SceneManager::GetRenderingEngine();
-	assert(engine);
-
-	// 定数バッファの設定
-	WriteParams(
-		(UINT)2, 
-		0,
-		engine->GetResource().GetGlobalConstantBufferResource(GlobalConstantBufferResourceKey::Camera).hCPU, 
-		D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV
-	);
-	Params[2]->Write(&common);
-
-	D3D12_GPU_DESCRIPTOR_HANDLE desc[] =
-	{
-		WVP[materialinstance]->GetHandle().hGPU,
-		Textures[0]->GetHandle().hGPU,
-		Params[0]->GetHandle().hGPU,
-		Params[1]->GetHandle().hGPU,
-		Params[2]->GetHandle().hGPU,
-	};
-	Material::BindBase(desc, _countof(desc));
+	// パイプライン
+	PipelineState::Description pipeline = CreatePipelineDesc(desc);
+	pipeline.VSFile = L"../game/assets/shader/VS_Object.cso";
+	pipeline.PSFile = L"../game/assets/shader/PS_OpaqueSimpleLit.cso";
+	SetUp(pipeline);
 }

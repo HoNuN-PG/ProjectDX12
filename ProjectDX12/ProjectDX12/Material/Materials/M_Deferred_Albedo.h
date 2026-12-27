@@ -5,9 +5,8 @@
 
 class M_Deferred_Albedo : public Material
 {
-public:
+protected:
 	virtual void Initialize(Description desc) override;
-	virtual void Bind(UINT materialinstance) override;
 
 };
 

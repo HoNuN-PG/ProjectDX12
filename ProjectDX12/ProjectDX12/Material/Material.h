@@ -14,6 +14,14 @@
 #include "System/Rendering/Pipeline/RootSignature.h"
 #include "System/Rendering/Texture/Texture.h"
 
+/**
+* @class Material
+* @brief マテリアルの基底クラス
+* @note 派生クラスは Initialize で次の順に設定する
+*       1. AddWVP/AddCBV/AddSRV などでルートパラメータと、そこに渡すディスクリプタを追加する
+*       2. CreatePipelineDesc で取得した設定にシェーダーを指定して SetUp を呼ぶ
+*       描画のたびに変わる値があるときだけ Bind をオーバーライドし、最後に Material::Bind を呼ぶ
+*/
 class Material
 {
 public:
@@ -83,14 +91,94 @@ protected:
 	virtual void Initialize(Description desc) = 0;
 
 	// =============================================
+	// ルートパラメータ
+	// 追加した順番がルートパラメータの番号になる（戻り値はその番号）
+protected:
+
+	/// <summary>
+	/// WVPの追加（マテリアルインスタンスごとのWVPが設定される）
+	/// </summary>
+	/// <param name="shader">使用先のシェーダー</param>
+	/// <param name="slot">レジスタ番号（b）</param>
+	UINT AddWVP(D3D12_SHADER_VISIBILITY shader, UINT slot);
+
+	/// <summary>
+	/// 定数バッファの追加
+	/// </summary>
+	/// <param name="shader">使用先のシェーダー</param>
+	/// <param name="slot">レジスタ番号（b）</param>
+	/// <param name="handle">渡すディスクリプタ（描画のたびに変わる場合は省略し、BindでSetHandleを呼ぶ）</param>
+	UINT AddCBV(D3D12_SHADER_VISIBILITY shader, UINT slot, DescriptorHeap::Handle handle = {});
+
+	/// <summary>
+	/// テクスチャ以外から取得したSRVの追加（パスのテクスチャなど）
+	/// </summary>
+	/// <param name="shader">使用先のシェーダー</param>
+	/// <param name="slot">レジスタ番号（t）</param>
+	/// <param name="handle">渡すディスクリプタ</param>
+	UINT AddSRV(D3D12_SHADER_VISIBILITY shader, UINT slot, DescriptorHeap::Handle handle);
+
+	/// <summary>
+	/// AddTextureで追加するテクスチャのSRVの追加
+	/// </summary>
+	/// <param name="shader">使用先のシェーダー</param>
+	/// <param name="slot">レジスタ番号（t）</param>
+	/// <param name="textureIdx">テクスチャの番号（AddTextureを呼んだ順番）</param>
+	UINT AddTextureSRV(D3D12_SHADER_VISIBILITY shader, UINT slot, UINT textureIdx);
+
+	/// <summary>
+	/// メッシュレットのバッファの追加（増幅/メッシュシェーダー用。中身はMeshletBufferが描画時に設定する）
+	/// </summary>
+	/// <param name="shader">使用先のシェーダー</param>
+	/// <param name="slot">レジスタ番号（t）</param>
+	UINT AddMeshletSRV(D3D12_SHADER_VISIBILITY shader, UINT slot);
+
+	/// <summary>
+	/// ルートパラメータに渡すディスクリプタの変更
+	/// </summary>
+	/// <param name="paramIdx">ルートパラメータの番号</param>
+	/// <param name="handle">渡すディスクリプタ</param>
+	void SetHandle(UINT paramIdx, DescriptorHeap::Handle handle);
+
+	/// <summary>
+	/// グローバル定数バッファのディスクリプタをマテリアルのヒープにコピー
+	/// リソースは作り直されないため、初期化時に一度だけ呼べばよい
+	/// </summary>
+	/// <param name="key">GlobalConstantBufferResourceKey</param>
+	DescriptorHeap::Handle CopyGlobalConstantBuffer(UINT key);
+
+private:
+
+	UINT AddParameter(D3D12_DESCRIPTOR_RANGE_TYPE type, D3D12_SHADER_VISIBILITY shader, UINT slot, D3D12_GPU_DESCRIPTOR_HANDLE handle, BOOL bUseDescriptorTable);
+
+private:
+
+	// テクスチャを渡すルートパラメータ
+	struct TextureParameter
+	{
+		UINT paramIdx;		// ルートパラメータの番号
+		UINT textureIdx;	// テクスチャの番号
+	};
+
+	std::vector<RootSignature::Parameter>	RootParameters;		// ルートパラメータの宣言
+	std::vector<RootSignature::BindSetting>	BindSettings;		// ルートパラメータに渡すディスクリプタ（RootParametersと同じ順番）
+	std::vector<UINT>						WVPParameters;		// WVPを渡すルートパラメータの番号
+	std::vector<TextureParameter>			TextureParameters;	// テクスチャを渡すルートパラメータ
+
+	// =============================================
 	// セットアップ
 protected:
 
-	void SetUp(
-		DescriptorHeap* heap,
-		RootSignature::Description rootsignature,
-		PipelineState::Description pipeline
-	);
+	/// <summary>
+	/// 初期化デスクの内容を反映したパイプライン設定の作成
+	/// シェーダーは呼び出し側で指定する
+	/// </summary>
+	PipelineState::Description CreatePipelineDesc(const Description& desc) const;
+
+	/// <summary>
+	/// ルートシグネチャとパイプラインの作成（ルートパラメータをすべて追加した後に呼ぶ）
+	/// </summary>
+	void SetUp(PipelineState::Description pipeline, D3D12_TEXTURE_ADDRESS_MODE sample = D3D12_TEXTURE_ADDRESS_MODE_CLAMP);
 
 	// =============================================
 	// マテリアルインスタンス
@@ -109,6 +197,14 @@ public:
 
 protected:
 
+	/// <summary>
+	/// マテリアルインスタンスを新たに確保したときの処理
+	/// WVP以外にインスタンスごとのパラメータを持つ場合はここで作成する
+	/// </summary>
+	virtual void OnCreateMaterialInstance() {}
+
+protected:
+
 	unsigned int		MaterialInstanceCount;	// マテリアルインスタンスの総数
 	std::vector<bool>	MaterialInstanceList;	// マテリアルインスタンスの使用状況
 
@@ -122,25 +218,17 @@ public:
 	/// <param name="path"></param>
 	void AddTexture(const char* path);
 
-protected:
-
-	std::vector<std::unique_ptr<Texture>> Textures;
-
-public:
-
 	/// <summary>
 	/// WVPの書き込み
 	/// マテリアルインスタンスに書き込まれる
 	/// </summary>
 	/// <param name="data"></param>
 	void WriteWVP(const ConstantWVP& data, UINT instance);
-	void WriteParam(void* data, UINT idx);
-	void WriteParams(UINT range, UINT startIdx, D3D12_CPU_DESCRIPTOR_HANDLE startHandle, D3D12_DESCRIPTOR_HEAP_TYPE type);
 
-protected:
+private:
 
-	std::vector<std::unique_ptr<ConstantBuffer>> WVP;
-	std::vector<std::unique_ptr<ConstantBuffer>> Params;
+	std::vector<std::unique_ptr<Texture>> Textures;
+	std::vector<std::unique_ptr<TypedConstantBuffer<ConstantWVP>>> WVP;
 
 	// =============================================
 	// 描画タイミングとパスの種類
@@ -158,17 +246,21 @@ protected:
 	// バインド
 public:
 
-	virtual void Bind(UINT materialinstance) = 0;
-protected:
+	/// <summary>
+	/// WVPとテクスチャ（共通部分）はここで設定する
+	/// ヒープ・ルートシグネチャ・ディスクリプタ・パイプラインをコマンドリストに設定
+	/// </summary>
+	/// <param name="materialinstance"></param>
+	virtual void Bind(UINT materialinstance);
 
-	void BindBase(D3D12_GPU_DESCRIPTOR_HANDLE* handle, UINT handleNum);
-	void BindBase(RootSignature::BindSetting* setting, UINT handleNum);
-	
 	// =============================================
 	// 描画パイプライン
 protected:
 
 	DescriptorHeap*	pHeap;
+
+private:
+
 	std::unique_ptr<RootSignature> pRootSignatureData;
 	std::unique_ptr<PipelineState> pPipelineData;
 
@@ -178,7 +270,7 @@ public:
 
 	virtual int GetAmpShaderSRVStartSlot() const { return -1; }
 	virtual int GetMeshShaderSRVStartSlot() const { return -1; }
-	virtual void WriteMeshletCount(int count) {}
+	virtual void WriteMeshletCount(int count, UINT instance) {}
 
 };
 

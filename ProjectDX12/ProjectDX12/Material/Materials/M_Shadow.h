@@ -19,52 +19,66 @@ namespace ShadowParam
 	};
 }
 
+/// <summary>
+/// シャドウマップを描画するマテリアルの基底
+/// </summary>
 class M_ShadowMapsBase : public Material
 {
 public:
-	virtual void Initialize(Description desc) override {};
-	virtual void Bind(UINT materialinstance) override {};
+	virtual void Bind(UINT materialinstance) override;
+
+protected:
+	/// <summary>
+	/// VS_ShadowMapで使用するルートパラメータの追加
+	/// </summary>
+	void AddShadowMapsParameters();
+
+	/// <summary>
+	/// シャドウマップ描画用のパイプライン設定の作成
+	/// ピクセルシェーダーは呼び出し側で指定する
+	/// </summary>
+	PipelineState::Description CreateShadowMapsPipelineDesc(const Description& desc) const;
+
+private:
+	DescriptorHeap::Handle CascadeCBVs[ShadowParam::CASCADE_COUNT] = {};	// カスケードごとのライト行列
+	UINT CascadeParamIdx = 0;												// ライト行列を渡すルートパラメータの番号
 
 };
 
 class M_SimpleShadowMaps : public M_ShadowMapsBase
 {
-public:
+protected:
 	virtual void Initialize(Description desc) override;
-	virtual void Bind(UINT materialinstance) override;
 
 };
 
 class M_OpaqueSimpleShadowMaps : public M_ShadowMapsBase
 {
-public:
+protected:
 	virtual void Initialize(Description desc) override;
-	virtual void Bind(UINT materialinstance) override;
 
 private:
-	CommonParam common;
+	std::unique_ptr<TypedConstantBuffer<CommonParam>> pCommon;
 
 };
 
+/// <summary>
+/// 影を受けるマテリアルの基底
+/// </summary>
 class M_ShadowRecieverBase : public Material
 {
-public:
-	virtual void Initialize(Description desc) override;
-	virtual void Bind(UINT materialinstance) override;
+protected:
+	/// <param name="vsm">TRUEならぼかしたシャドウマップ（VSM）を使用する</param>
+	explicit M_ShadowRecieverBase(bool vsm) : bVSM(vsm) {}
+
+	/// <summary>
+	/// VS_ShadowRecieverとピクセルシェーダーの影の計算で使用するルートパラメータの追加
+	/// VS：b0～b2、PS：b0～b2・t10～t12を使用する
+	/// </summary>
+	void AddShadowRecieverParameters();
 
 protected:
-	std::vector<DescriptorHeap::Handle> ShadowMapSRVs;	// パスのシャドウマップのSRVのコピー先
-
-};
-
-class M_ShadowVSMRecieverBase : public Material
-{
-public:
-	virtual void Initialize(Description desc) override;
-	virtual void Bind(UINT materialinstance) override;
-
-protected:
-	std::vector<DescriptorHeap::Handle> ShadowMapSRVs;	// パスのシャドウマップのSRVのコピー先
+	const bool bVSM;
 
 };
 

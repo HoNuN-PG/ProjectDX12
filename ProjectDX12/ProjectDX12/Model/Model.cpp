@@ -225,7 +225,7 @@ void MeshletModel::Rendering()
 
 		// ƒ}ƒeƒŠƒAƒ‹Ý’è
 		info.material->WriteWVP(CalcConstantWVP::Calc3DMatrix(Owner->GetWorldMatrix()), info.materialInstanceIdx);
-		info.material->WriteMeshletCount(pMesh[info.meshIdx]->GetMeshletCount());
+		info.material->WriteMeshletCount(pMesh[info.meshIdx]->GetMeshletCount(), info.materialInstanceIdx);
 		info.material->Bind(info.materialInstanceIdx);
 		// •`‰æ
 		pMesh[info.meshIdx]->Draw(info.material->GetAmpShaderSRVStartSlot(), info.material->GetMeshShaderSRVStartSlot());

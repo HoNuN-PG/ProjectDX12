@@ -5,20 +5,18 @@
 
 class M_SimpleLit : public Material
 {
-public:
+protected:
 	virtual void Initialize(Description desc) override;
-	virtual void Bind(UINT materialinstance) override;
 
 };
 
 class M_OpaqueSimpleLit : public Material
 {
-public:
+protected:
 	virtual void Initialize(Description desc) override;
-	virtual void Bind(UINT materialinstance) override;
 
 private:
-	CommonParam common;
+	std::unique_ptr<TypedConstantBuffer<CommonParam>> pCommon;
 
 };
 

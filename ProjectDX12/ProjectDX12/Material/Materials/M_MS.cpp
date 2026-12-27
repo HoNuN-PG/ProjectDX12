@@ -1,184 +1,79 @@
 
+#include <algorithm>
+
 #include "GameObject/Camera/CameraBase.h"
 #include "Material/Materials/M_MS.h"
-#include "Scene/SceneManager.h"
-#include "System/Rendering/RenderingEngine.h"
+
+void M_MSBase::AddAmpShaderSRVs()
+{
+	AmpShaderSRVStartSlot = AddMeshletSRV(D3D12_SHADER_VISIBILITY_AMPLIFICATION, 0);
+}
+
+void M_MSBase::AddMeshShaderSRVs()
+{
+	MeshShaderSRVStartSlot = AddMeshletSRV(D3D12_SHADER_VISIBILITY_MESH, 0);
+	AddMeshletSRV(D3D12_SHADER_VISIBILITY_MESH, 1);
+	AddMeshletSRV(D3D12_SHADER_VISIBILITY_MESH, 2);
+	AddMeshletSRV(D3D12_SHADER_VISIBILITY_MESH, 3);
+}
 
 void M_MS::Initialize(Description desc)
 {
-	// ルートシグネチャ
-	RootSignature::Parameter param[] =
-	{
-		{D3D12_DESCRIPTOR_RANGE_TYPE_CBV, 0, 1, D3D12_SHADER_VISIBILITY_MESH},
-		{D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_MESH},
-		{D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 1, D3D12_SHADER_VISIBILITY_MESH},
-		{D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 2, 1, D3D12_SHADER_VISIBILITY_MESH},
-		{D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 3, 1, D3D12_SHADER_VISIBILITY_MESH},
-	};
-	RootSignature::Description rootsignature =
-	{
-		param,
-		_countof(param)
-	};
-	CalcMeshShaderStartSlot_SRV(param, _countof(param));
+	// ルートパラメータ
+	AddWVP(D3D12_SHADER_VISIBILITY_MESH, 0);
+	AddMeshShaderSRVs();
 
 	// パイプライン
-	PipelineState::Description pipeline = {
-		L"",
-		L"../game/assets/shader/MS_Object.cso",
-		L"",
-		L"../game/assets/shader/PS_MS.cso",
-		nullptr,
-		PipelineState::IED_POS_TEX,
-		PipelineState::IED_POS_TEX_COUNT,
-		desc.CullMode,
-		SceneManager::GetRenderingEngine()->GetPassFormat(Timing, PassType),
-		desc.DepthTest,
-		desc.DepthWrite,
-	};
-
-	Material::SetUp(
-		desc.pHeap,
-		rootsignature,
-		pipeline
-	);
-}
-
-void M_MS::Bind(UINT materialinstance)
-{
-	RootSignature::BindSetting setting[] =
-	{
-		{WVP[materialinstance]->GetHandle().hGPU, TRUE },
-		{D3D12_GPU_DESCRIPTOR_HANDLE()			, FALSE},
-		{D3D12_GPU_DESCRIPTOR_HANDLE()			, FALSE},
-		{D3D12_GPU_DESCRIPTOR_HANDLE()			, FALSE},
-		{D3D12_GPU_DESCRIPTOR_HANDLE()			, FALSE},
-	};
-	Material::BindBase(setting, _countof(setting));
-}
-
-void M_MS::CalcMeshShaderStartSlot_SRV(RootSignature::Parameter* parameters, UINT num)
-{
-	// メッシュシェーダーのSRVは順番にまとまっている想定
-	// 1.入力 2.Meshlet 3.頂点インデックス 4.プリミティブインデックス
-	for (int i = 0; i < num; ++i)
-	{
-		if(parameters[i].type == D3D12_DESCRIPTOR_RANGE_TYPE_SRV && parameters[i].shader == D3D12_SHADER_VISIBILITY_MESH)
-		{
-			MeshShaderSRVStartSlot = i;
-			return;
-		}
-	}
+	PipelineState::Description pipeline = CreatePipelineDesc(desc);
+	pipeline.MSFile = L"../game/assets/shader/MS_Object.cso";
+	pipeline.PSFile = L"../game/assets/shader/PS_MS.cso";
+	SetUp(pipeline);
 }
 
 void M_MSCulling::Initialize(Description desc)
 {
 	// 定数バッファ
-	{
-		ConstantBuffer::Description constant = {};
-		constant.pHeap = desc.pHeap;
-		// Params
-		constant.size = sizeof(DirectX::XMFLOAT4) * 6;
-		Params.push_back(std::make_unique<ConstantBuffer>(constant)); // フラスタム
-		constant.size = sizeof(M_MSCulling::MESHLET_INFO);
-		Params.push_back(std::make_unique<ConstantBuffer>(constant)); // メッシュレットカウント
-	}
+	pCullInfo = std::make_unique<TypedConstantBuffer<CULL_INFO>>(pHeap);
 
-	// ルートシグネチャ
-	RootSignature::Parameter param[] =
-	{
-		{D3D12_DESCRIPTOR_RANGE_TYPE_CBV, 0, 1, D3D12_SHADER_VISIBILITY_AMPLIFICATION},
-		{D3D12_DESCRIPTOR_RANGE_TYPE_CBV, 1, 1, D3D12_SHADER_VISIBILITY_AMPLIFICATION},
-		{D3D12_DESCRIPTOR_RANGE_TYPE_CBV, 2, 1, D3D12_SHADER_VISIBILITY_AMPLIFICATION},
-		{D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_AMPLIFICATION},
-		{D3D12_DESCRIPTOR_RANGE_TYPE_CBV, 0, 1, D3D12_SHADER_VISIBILITY_MESH},
-		{D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_MESH},
-		{D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 1, D3D12_SHADER_VISIBILITY_MESH},
-		{D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 2, 1, D3D12_SHADER_VISIBILITY_MESH},
-		{D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 3, 1, D3D12_SHADER_VISIBILITY_MESH},
-	};
-	RootSignature::Description rootsignature =
-	{
-		param,
-		_countof(param)
-	};
-	CalcAmpShaderStartSlotSRV(param, _countof(param));
-	CalcMeshShaderStartSlotSRV(param, _countof(param));
+	// ルートパラメータ
+	AddWVP(D3D12_SHADER_VISIBILITY_AMPLIFICATION, 0);
+	AddCBV(D3D12_SHADER_VISIBILITY_AMPLIFICATION, 1, pCullInfo->GetHandle());
+	MeshletInfoParamIdx = AddCBV(D3D12_SHADER_VISIBILITY_AMPLIFICATION, 2); // マテリアルインスタンスに合わせてBindで設定する
+	AddAmpShaderSRVs();
+	AddWVP(D3D12_SHADER_VISIBILITY_MESH, 0);
+	AddMeshShaderSRVs();
 
 	// パイプライン
-	std::vector<DXGI_FORMAT> formats = { SceneManager::GetRenderingEngine()->GetPassFormat(Timing,PassType) };
-	PipelineState::Description pipeline = {
-		L"../game/assets/shader/AS_CullingObject.cso",
-		L"../game/assets/shader/MS_CullingObject.cso",
-		L"",
-		L"../game/assets/shader/PS_MS.cso",
-		nullptr,
-		PipelineState::IED_POS_TEX,
-		PipelineState::IED_POS_TEX_COUNT,
-		desc.CullMode,
-		formats,
-		desc.DepthTest,
-		desc.DepthWrite,
-	};
+	PipelineState::Description pipeline = CreatePipelineDesc(desc);
+	pipeline.ASFile = L"../game/assets/shader/AS_CullingObject.cso";
+	pipeline.MSFile = L"../game/assets/shader/MS_CullingObject.cso";
+	pipeline.PSFile = L"../game/assets/shader/PS_MS.cso";
+	SetUp(pipeline);
+}
 
-	Material::SetUp(
-		desc.pHeap,
-		rootsignature,
-		pipeline
-	);
+void M_MSCulling::OnCreateMaterialInstance()
+{
+	MeshletInfos.push_back(std::make_unique<TypedConstantBuffer<MESHLET_INFO>>(pHeap));
 }
 
 void M_MSCulling::Bind(UINT materialinstance)
 {
-	std::vector<DirectX::XMFLOAT4> planes = CameraBase::GetMainFrustumPlanes();
-	Params[0]->Write(planes.data());
+	// フラスタム
+	const std::vector<DirectX::XMFLOAT4> planes = CameraBase::GetMainFrustumPlanes();
+	CULL_INFO info = {};
+	assert(planes.size() == _countof(info.planes));
+	std::copy(planes.begin(), planes.end(), info.planes);
+	pCullInfo->Write(info);
 
-	RootSignature::BindSetting setting[] =
-	{
-		{WVP[materialinstance]->GetHandle().hGPU, TRUE },
-		{Params[0]->GetHandle().hGPU			, TRUE },
-		{Params[1]->GetHandle().hGPU			, TRUE },
-		{D3D12_GPU_DESCRIPTOR_HANDLE()			, FALSE},
-		{WVP[materialinstance]->GetHandle().hGPU, TRUE },
-		{D3D12_GPU_DESCRIPTOR_HANDLE()			, FALSE},
-		{D3D12_GPU_DESCRIPTOR_HANDLE()			, FALSE},
-		{D3D12_GPU_DESCRIPTOR_HANDLE()			, FALSE},
-		{D3D12_GPU_DESCRIPTOR_HANDLE()			, FALSE},
-	};
-	Material::BindBase(setting, _countof(setting));
+	// メッシュレット数
+	SetHandle(MeshletInfoParamIdx, MeshletInfos[materialinstance]->GetHandle());
+
+	Material::Bind(materialinstance);
 }
 
-void M_MSCulling::WriteMeshletCount(int count)
+void M_MSCulling::WriteMeshletCount(int count, UINT instance)
 {
-	M_MSCulling::MESHLET_INFO info;
-	info.meshletCount = count;
-	Params[1]->Write(&info);
-}
-
-void M_MSCulling::CalcAmpShaderStartSlotSRV(RootSignature::Parameter* parameters, UINT num)
-{
-	// 増幅シェーダーのSRVは順番にまとまっている想定
-	// 1.CullData
-	for (int i = 0; i < num; ++i)
-	{
-		if (parameters[i].type == D3D12_DESCRIPTOR_RANGE_TYPE_SRV && parameters[i].shader == D3D12_SHADER_VISIBILITY_AMPLIFICATION)
-		{
-			AmpShaderSRVStartSlot = i;
-			return;
-		}
-	}
-}
-
-void M_MSCulling::CalcMeshShaderStartSlotSRV(RootSignature::Parameter* parameters, UINT num)
-{
-	// メッシュシェーダーのSRVは順番にまとまっている想定
-	// 1.入力 2.Meshlet 3.頂点インデックス 4.プリミティブインデックス
-	for (int i = 0; i < num; ++i)
-	{
-		if (parameters[i].type == D3D12_DESCRIPTOR_RANGE_TYPE_SRV && parameters[i].shader == D3D12_SHADER_VISIBILITY_MESH)
-		{
-			MeshShaderSRVStartSlot = i;
-			return;
-		}
-	}
+	MESHLET_INFO info = {};
+	info.meshletCount = static_cast<UINT>(count);
+	MeshletInfos[instance]->Write(info);
 }

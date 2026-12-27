@@ -5,9 +5,8 @@
 
 class M_DepthNormal : public Material
 {
-public:
+protected:
 	virtual void Initialize(Description desc) override;
-	virtual void Bind(UINT materialinstance) override;
 
 };
 
