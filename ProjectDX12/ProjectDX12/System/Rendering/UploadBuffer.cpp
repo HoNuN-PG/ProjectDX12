@@ -3,7 +3,7 @@
 
 Microsoft::WRL::ComPtr<ID3D12Resource> CreateUploadBuffer(UINT64 size, const void* data)
 {
-	const CD3DX12_HEAP_PROPERTIES heapProp(D3D12_HEAP_TYPE_UPLOAD);
+	const CD3DX12_HEAP_PROPERTIES heapProp(D3D12_HEAP_TYPE_UPLOAD); // CPU‚ª‘‚«‚ñ‚ÅGPU‚ª“Ç‚İæ‚é
 	const CD3DX12_RESOURCE_DESC resDesc = CD3DX12_RESOURCE_DESC::Buffer(size);
 
 	// ƒŠƒ\[ƒX‚Ì¶¬

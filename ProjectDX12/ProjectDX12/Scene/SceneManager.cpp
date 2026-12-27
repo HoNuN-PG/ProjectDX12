@@ -2,6 +2,7 @@
 #include <algorithm>
 
 #include "Scene/SceneManager.h"
+#include "Scene/Scenes/SceneRaytracing.h"
 #include "Scene/Scenes/SceneSandBoxDX12.h"
 #include "System/Rendering/RenderingEngine.h"
 #include "System/Input.h"
@@ -18,6 +19,9 @@ HRESULT SceneManager::Init()
 		{
 		case SANDBOXDX12:
 			Scenes[CurrentScene] = std::make_unique<SceneSandBoxDX12>();
+			break;
+		case RAYTRACING:
+			Scenes[CurrentScene] = std::make_unique<SceneRaytracing>();
 			break;
 		default:break;
 		}	

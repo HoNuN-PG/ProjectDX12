@@ -17,7 +17,7 @@ ConstantBuffer::ConstantBuffer(Description desc)
 
 	// 定数バッファビュー生成
 	CBV.BufferLocation	= pResource->GetGPUVirtualAddress();
-	CBV.SizeInBytes		= alignedSize;	// 256アライメントでないとGPUアクセスエラー
+	CBV.SizeInBytes		= alignedSize; // 256アライメントでないとGPUアクセスエラー
 	Handle				= desc.pHeap->Allocate();
 	GetDevice()->CreateConstantBufferView(&CBV, Handle.hCPU);
 

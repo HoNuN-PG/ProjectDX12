@@ -84,6 +84,11 @@ void SceneBase::DrawBase()
 		}
 	}
 	Draw();
+	Rendering();
+}
+
+void SceneBase::Rendering()
+{
 	pEngine->Draw();
 }
 

@@ -46,6 +46,12 @@
     <Filter Include="System">
       <UniqueIdentifier>{76379fc3-1641-4d6d-8e58-698c0ea3b77c}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Shader\Raytracing">
+      <UniqueIdentifier>{5b0c7a52-6f0e-4c55-9a43-2d1f8e7b6c01}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="System\Raytracing">
+      <UniqueIdentifier>{5b0c7a52-6f0e-4c55-9a43-2d1f8e7b6c02}</UniqueIdentifier>
+    </Filter>
     <Filter Include="System\Rendering">
       <UniqueIdentifier>{35e660f7-0801-4ed5-9015-40dbda5a9f30}</UniqueIdentifier>
     </Filter>
@@ -221,6 +227,21 @@
     </ClCompile>
     <ClCompile Include="Scene\SceneManager.cpp">
       <Filter>Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Scene\Scenes\SceneRaytracing.cpp">
+      <Filter>Scene\Scenes</Filter>
+    </ClCompile>
+    <ClCompile Include="System\Raytracing\AccelerationStructure.cpp">
+      <Filter>System\Raytracing</Filter>
+    </ClCompile>
+    <ClCompile Include="System\Raytracing\RaytracingPipeline.cpp">
+      <Filter>System\Raytracing</Filter>
+    </ClCompile>
+    <ClCompile Include="System\Raytracing\RaytracingRenderer.cpp">
+      <Filter>System\Raytracing</Filter>
+    </ClCompile>
+    <ClCompile Include="System\Raytracing\ShaderTable.cpp">
+      <Filter>System\Raytracing</Filter>
     </ClCompile>
     <ClCompile Include="Scene\Scenes\SceneSandBoxDX12.cpp">
       <Filter>Scene\Scenes</Filter>
@@ -407,6 +428,21 @@
     <ClInclude Include="Scene\SceneManager.h">
       <Filter>Scene</Filter>
     </ClInclude>
+    <ClInclude Include="Scene\Scenes\SceneRaytracing.h">
+      <Filter>Scene\Scenes</Filter>
+    </ClInclude>
+    <ClInclude Include="System\Raytracing\AccelerationStructure.h">
+      <Filter>System\Raytracing</Filter>
+    </ClInclude>
+    <ClInclude Include="System\Raytracing\RaytracingPipeline.h">
+      <Filter>System\Raytracing</Filter>
+    </ClInclude>
+    <ClInclude Include="System\Raytracing\RaytracingRenderer.h">
+      <Filter>System\Raytracing</Filter>
+    </ClInclude>
+    <ClInclude Include="System\Raytracing\ShaderTable.h">
+      <Filter>System\Raytracing</Filter>
+    </ClInclude>
     <ClInclude Include="Scene\Scenes\SceneSandBoxDX12.h">
       <Filter>Scene\Scenes</Filter>
     </ClInclude>
@@ -582,6 +618,9 @@
     </FxCompile>
     <FxCompile Include="Shader\Meshlet\MS_Object.hlsl">
       <Filter>Shader\Meshlet</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\Raytracing\RT_Basic.hlsl">
+      <Filter>Shader\Raytracing</Filter>
     </FxCompile>
     <FxCompile Include="Shader\Meshlet\PS_MS.hlsl">
       <Filter>Shader\Meshlet</Filter>

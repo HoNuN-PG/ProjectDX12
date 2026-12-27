@@ -14,6 +14,7 @@ private:
 	enum SceneType 
 	{
 		SANDBOXDX12 = 0,
+		RAYTRACING,
 
 		MAX_SCENES
 	};

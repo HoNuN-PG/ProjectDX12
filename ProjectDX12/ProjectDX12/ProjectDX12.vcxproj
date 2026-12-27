@@ -200,7 +200,12 @@
     <ClCompile Include="Model\sphere.cpp" />
     <ClCompile Include="Scene\SceneBase.cpp" />
     <ClCompile Include="Scene\SceneManager.cpp" />
+    <ClCompile Include="Scene\Scenes\SceneRaytracing.cpp" />
     <ClCompile Include="Scene\Scenes\SceneSandBoxDX12.cpp" />
+    <ClCompile Include="System\Raytracing\AccelerationStructure.cpp" />
+    <ClCompile Include="System\Raytracing\RaytracingPipeline.cpp" />
+    <ClCompile Include="System\Raytracing\RaytracingRenderer.cpp" />
+    <ClCompile Include="System\Raytracing\ShaderTable.cpp" />
     <ClCompile Include="System\DirectX.cpp" />
     <ClCompile Include="System\GameObject\GameObject.cpp" />
     <ClCompile Include="System\Input.cpp" />
@@ -257,7 +262,12 @@
     <ClInclude Include="Model\sphere.h" />
     <ClInclude Include="Scene\SceneBase.h" />
     <ClInclude Include="Scene\SceneManager.h" />
+    <ClInclude Include="Scene\Scenes\SceneRaytracing.h" />
     <ClInclude Include="Scene\Scenes\SceneSandBoxDX12.h" />
+    <ClInclude Include="System\Raytracing\AccelerationStructure.h" />
+    <ClInclude Include="System\Raytracing\RaytracingPipeline.h" />
+    <ClInclude Include="System\Raytracing\RaytracingRenderer.h" />
+    <ClInclude Include="System\Raytracing\ShaderTable.h" />
     <ClInclude Include="System\Component\Component.h" />
     <ClInclude Include="System\DirectX.h" />
     <ClInclude Include="System\GameObject\GameObject.h" />
@@ -506,6 +516,10 @@
       <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjctDir)../game/assets\shader\%(Filename).cso</ObjectFileOutput>
       <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(ProjctDir)../game/assets\shader\%(Filename).cso</ObjectFileOutput>
       <FileType>Document</FileType>
+    </FxCompile>
+    <FxCompile Include="Shader\Raytracing\RT_Basic.hlsl">
+      <ShaderType>Library</ShaderType>
+      <ShaderModel>6.3</ShaderModel>
     </FxCompile>
     <FxCompile Include="Shader\Meshlet\PS_MS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>

@@ -46,6 +46,13 @@ public:
 	virtual void Update()	= 0;
 	virtual void Draw()		= 0;
 
+protected:
+
+	/// <summary>
+	/// 画面の描画（RenderingEngine以外で描画するシーンはオーバーライドする）
+	/// </summary>
+	virtual void Rendering();
+
 	// レンダリングエンジン
 public:
 
