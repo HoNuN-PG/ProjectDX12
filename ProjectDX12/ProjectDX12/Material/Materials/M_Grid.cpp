@@ -10,8 +10,8 @@ DescriptorHeap::Handle GridParamHolder::CreateGridBuffer(DescriptorHeap* heap)
 void M_Grid::Initialize(Description desc)
 {
 	// ルートパラメータ
-	AddWVP(D3D12_SHADER_VISIBILITY_VERTEX, 0);
-	AddCBV(D3D12_SHADER_VISIBILITY_PIXEL, 0, CreateGridBuffer(pHeap));
+	AddWVP(D3D12_SHADER_VISIBILITY_VERTEX, 0); // WVP行列（b0）
+	AddCBV(D3D12_SHADER_VISIBILITY_PIXEL, 0, CreateGridBuffer(pHeap)); // グリッドの間隔と線の太さ（b0）
 
 	// パイプライン
 	PipelineState::Description pipeline = CreatePipelineDesc(desc);
@@ -29,8 +29,8 @@ void M_Grid::Bind(UINT materialinstance)
 void M_GridShadow::Initialize(Description desc)
 {
 	// ルートパラメータ
-	AddShadowRecieverParameters();
-	AddCBV(D3D12_SHADER_VISIBILITY_PIXEL, 3, CreateGridBuffer(pHeap));
+	AddShadowRecieverParameters(); // WVP行列・カメラ・ライト・影の行列・シャドウマップ
+	AddCBV(D3D12_SHADER_VISIBILITY_PIXEL, 3, CreateGridBuffer(pHeap)); // グリッドの間隔と線の太さ（b3）
 
 	// パイプライン
 	PipelineState::Description pipeline = CreatePipelineDesc(desc);

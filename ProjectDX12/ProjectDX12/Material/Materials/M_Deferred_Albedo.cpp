@@ -4,8 +4,8 @@
 void M_Deferred_Albedo::Initialize(Description desc)
 {
 	// ルートパラメータ
-	AddWVP(D3D12_SHADER_VISIBILITY_VERTEX, 0);
-	AddTextureSRV(D3D12_SHADER_VISIBILITY_PIXEL, 0, 0); // アルベド
+	AddWVP(D3D12_SHADER_VISIBILITY_VERTEX, 0); // WVP行列（b0）
+	AddTextureSRV(D3D12_SHADER_VISIBILITY_PIXEL, 0, 0); // アルベドテクスチャ（t0）
 
 	// パイプライン
 	PipelineState::Description pipeline = CreatePipelineDesc(desc);

@@ -6,22 +6,22 @@
 
 void M_MSBase::AddAmpShaderSRVs()
 {
-	AmpShaderSRVStartSlot = AddMeshletSRV(D3D12_SHADER_VISIBILITY_AMPLIFICATION, 0);
+	AmpShaderSRVStartSlot = AddMeshletSRV(D3D12_SHADER_VISIBILITY_AMPLIFICATION, 0); // メッシュレットごとのカリングデータ（t0）
 }
 
 void M_MSBase::AddMeshShaderSRVs()
 {
-	MeshShaderSRVStartSlot = AddMeshletSRV(D3D12_SHADER_VISIBILITY_MESH, 0);
-	AddMeshletSRV(D3D12_SHADER_VISIBILITY_MESH, 1);
-	AddMeshletSRV(D3D12_SHADER_VISIBILITY_MESH, 2);
-	AddMeshletSRV(D3D12_SHADER_VISIBILITY_MESH, 3);
+	MeshShaderSRVStartSlot = AddMeshletSRV(D3D12_SHADER_VISIBILITY_MESH, 0); // 頂点（t0）
+	AddMeshletSRV(D3D12_SHADER_VISIBILITY_MESH, 1); // メッシュレット（t1）
+	AddMeshletSRV(D3D12_SHADER_VISIBILITY_MESH, 2); // 頂点インデックス（t2）
+	AddMeshletSRV(D3D12_SHADER_VISIBILITY_MESH, 3); // プリミティブインデックス（t3）
 }
 
 void M_MS::Initialize(Description desc)
 {
 	// ルートパラメータ
-	AddWVP(D3D12_SHADER_VISIBILITY_MESH, 0);
-	AddMeshShaderSRVs();
+	AddWVP(D3D12_SHADER_VISIBILITY_MESH, 0); // WVP行列（b0）
+	AddMeshShaderSRVs(); // 頂点・メッシュレット・頂点インデックス・プリミティブインデックス
 
 	// パイプライン
 	PipelineState::Description pipeline = CreatePipelineDesc(desc);
@@ -36,12 +36,12 @@ void M_MSCulling::Initialize(Description desc)
 	pCullInfo = std::make_unique<TypedConstantBuffer<CULL_INFO>>(pHeap);
 
 	// ルートパラメータ
-	AddWVP(D3D12_SHADER_VISIBILITY_AMPLIFICATION, 0);
-	AddCBV(D3D12_SHADER_VISIBILITY_AMPLIFICATION, 1, pCullInfo->GetHandle());
-	MeshletInfoParamIdx = AddCBV(D3D12_SHADER_VISIBILITY_AMPLIFICATION, 2); // マテリアルインスタンスに合わせてBindで設定する
-	AddAmpShaderSRVs();
-	AddWVP(D3D12_SHADER_VISIBILITY_MESH, 0);
-	AddMeshShaderSRVs();
+	AddWVP(D3D12_SHADER_VISIBILITY_AMPLIFICATION, 0); // WVP行列（b0）
+	AddCBV(D3D12_SHADER_VISIBILITY_AMPLIFICATION, 1, pCullInfo->GetHandle()); // カリング用の視錐台の6平面（b1）
+	MeshletInfoParamIdx = AddCBV(D3D12_SHADER_VISIBILITY_AMPLIFICATION, 2); // メッシュレット数（b2）。マテリアルインスタンスに合わせてBindで設定する
+	AddAmpShaderSRVs(); // カリングデータ
+	AddWVP(D3D12_SHADER_VISIBILITY_MESH, 0); // WVP行列（b0）
+	AddMeshShaderSRVs(); // 頂点・メッシュレット・頂点インデックス・プリミティブインデックス
 
 	// パイプライン
 	PipelineState::Description pipeline = CreatePipelineDesc(desc);

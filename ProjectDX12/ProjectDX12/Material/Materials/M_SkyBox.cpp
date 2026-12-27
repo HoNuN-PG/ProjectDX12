@@ -4,8 +4,8 @@
 void M_SkyBox::Initialize(Description desc)
 {
 	// ルートパラメータ
-	AddWVP(D3D12_SHADER_VISIBILITY_VERTEX, 0);
-	AddTextureSRV(D3D12_SHADER_VISIBILITY_PIXEL, 0, 0); // スカイボックス
+	AddWVP(D3D12_SHADER_VISIBILITY_VERTEX, 0); // WVP行列（b0）
+	AddTextureSRV(D3D12_SHADER_VISIBILITY_PIXEL, 0, 0); // スカイボックスのテクスチャ（t0）
 
 	// パイプライン
 	PipelineState::Description pipeline = CreatePipelineDesc(desc);

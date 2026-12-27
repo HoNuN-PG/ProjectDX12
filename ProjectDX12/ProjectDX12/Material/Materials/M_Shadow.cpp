@@ -11,9 +11,9 @@ void M_ShadowMapsBase::AddShadowMapsParameters()
 		CascadeCBVs[i] = CopyGlobalConstantBuffer(GlobalConstantBufferResourceKey::ShadowMaps1 + i);
 	}
 
-	AddWVP(D3D12_SHADER_VISIBILITY_VERTEX, 0);
-	AddCBV(D3D12_SHADER_VISIBILITY_VERTEX, 1, CopyGlobalConstantBuffer(GlobalConstantBufferResourceKey::Light));
-	CascadeParamIdx = AddCBV(D3D12_SHADER_VISIBILITY_VERTEX, 2); // 描画中のカスケードに合わせてBindで設定する
+	AddWVP(D3D12_SHADER_VISIBILITY_VERTEX, 0); // WVP行列（b0）
+	AddCBV(D3D12_SHADER_VISIBILITY_VERTEX, 1, CopyGlobalConstantBuffer(GlobalConstantBufferResourceKey::Light)); // ライトの位置・向き・色・強さ（b1）
+	CascadeParamIdx = AddCBV(D3D12_SHADER_VISIBILITY_VERTEX, 2); // 描画中のカスケードのライト行列（b2）。描画のたびにBindで設定する
 }
 
 PipelineState::Description M_ShadowMapsBase::CreateShadowMapsPipelineDesc(const Description& desc) const
@@ -38,7 +38,7 @@ void M_ShadowMapsBase::Bind(UINT materialinstance)
 void M_SimpleShadowMaps::Initialize(Description desc)
 {
 	// ルートパラメータ
-	AddShadowMapsParameters();
+	AddShadowMapsParameters(); // WVP行列・ライト・カスケードのライト行列
 
 	// パイプライン
 	PipelineState::Description pipeline = CreateShadowMapsPipelineDesc(desc);
@@ -53,9 +53,9 @@ void M_OpaqueSimpleShadowMaps::Initialize(Description desc)
 	pCommon->Write({ 0.2f });
 
 	// ルートパラメータ
-	AddShadowMapsParameters();
-	AddTextureSRV(D3D12_SHADER_VISIBILITY_PIXEL, 0, 0); // アルベド
-	AddCBV(D3D12_SHADER_VISIBILITY_PIXEL, 0, pCommon->GetHandle());
+	AddShadowMapsParameters(); // WVP行列・ライト・カスケードのライト行列
+	AddTextureSRV(D3D12_SHADER_VISIBILITY_PIXEL, 0, 0); // アルベドテクスチャ（t0）
+	AddCBV(D3D12_SHADER_VISIBILITY_PIXEL, 0, pCommon->GetHandle()); // アルファカットのしきい値（b0）
 
 	// パイプライン
 	PipelineState::Description pipeline = CreateShadowMapsPipelineDesc(desc);
@@ -70,14 +70,14 @@ void M_ShadowRecieverBase::AddShadowRecieverParameters()
 	const DescriptorHeap::Handle reciever = CopyGlobalConstantBuffer(GlobalConstantBufferResourceKey::ShadowReciever);
 
 	// 頂点シェーダー
-	AddWVP(D3D12_SHADER_VISIBILITY_VERTEX, 0);
-	AddCBV(D3D12_SHADER_VISIBILITY_VERTEX, 1, light);
-	AddCBV(D3D12_SHADER_VISIBILITY_VERTEX, 2, reciever);
+	AddWVP(D3D12_SHADER_VISIBILITY_VERTEX, 0); // WVP行列（b0）
+	AddCBV(D3D12_SHADER_VISIBILITY_VERTEX, 1, light); // ライトの位置・向き・色・強さ（b1）
+	AddCBV(D3D12_SHADER_VISIBILITY_VERTEX, 2, reciever); // カスケードごとのライト行列と範囲（b2）
 
 	// ピクセルシェーダー
-	AddCBV(D3D12_SHADER_VISIBILITY_PIXEL, 0, camera);
-	AddCBV(D3D12_SHADER_VISIBILITY_PIXEL, 1, light);
-	AddCBV(D3D12_SHADER_VISIBILITY_PIXEL, 2, reciever);
+	AddCBV(D3D12_SHADER_VISIBILITY_PIXEL, 0, camera); // カメラの位置と向き（b0）
+	AddCBV(D3D12_SHADER_VISIBILITY_PIXEL, 1, light); // ライトの位置・向き・色・強さ（b1）
+	AddCBV(D3D12_SHADER_VISIBILITY_PIXEL, 2, reciever); // カスケードごとのライト行列と範囲（b2）
 
 	// シャドウマップ（パスのテクスチャは作り直されないため、SRVのコピーは初期化時の一度だけでよい）
 	const UINT firstTexture = bVSM ? ShadowPass::NearVSM : ShadowPass::Near;
@@ -85,6 +85,6 @@ void M_ShadowRecieverBase::AddShadowRecieverParameters()
 	{
 		const DescriptorHeap::Handle srv = pHeap->Allocate();
 		pEngine->CopyPassTexture(srv.hCPU, Material::Shadow, 0, firstTexture + i);
-		AddSRV(D3D12_SHADER_VISIBILITY_PIXEL, 10 + i, srv);
+		AddSRV(D3D12_SHADER_VISIBILITY_PIXEL, 10 + i, srv); // カスケードごとのシャドウマップ（t10～t12）
 	}
 }
