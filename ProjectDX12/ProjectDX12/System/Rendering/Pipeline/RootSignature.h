@@ -5,16 +5,20 @@
 
 #include "System/DirectX.h"
 
+/**
+* @class RootSignature
+* @brief シェーダーに渡す引数
+*/
 class RootSignature
 {
 public:
 
 	struct Parameter
 	{
-		D3D12_DESCRIPTOR_RANGE_TYPE type;	// レンジの種類
-		UINT						slot;	// 対応レジストリの番号
+		D3D12_DESCRIPTOR_RANGE_TYPE type;	// ディスクリプタの種類
+		UINT						slot;	// スロット番号
 		UINT						num;	// ディスクリプタの数
-		D3D12_SHADER_VISIBILITY		shader;	// 使用先のシェーダー
+		D3D12_SHADER_VISIBILITY		shader;	// シェーダーの種類
 	};
 
 	struct Description
@@ -56,7 +60,7 @@ public:
 	struct BindSetting
 	{
 		D3D12_GPU_DESCRIPTOR_HANDLE handle;
-		BOOL bUseDescriptorTable;
+		BOOL bUseDescriptorTable; // ディスクリプタテーブルで指定するか
 	};
 
 public:
@@ -79,6 +83,7 @@ public:
 
 	/// <summary>
 	/// １つのディスクリプタヒープ内のディスクリプタをディスクリプタテーブルと紐づけ
+	/// ディスクリプタテーブル=ディスクリプタヒープの特定の位置から特定の個数のディスクリプタを使用するという指定
 	/// </summary>
 	/// <param name="handle"></param>
 	/// <param name="num"></param>

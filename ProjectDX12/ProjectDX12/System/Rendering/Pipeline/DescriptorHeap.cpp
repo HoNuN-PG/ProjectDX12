@@ -1,11 +1,6 @@
 
 #include "System/Rendering/Pipeline/DescriptorHeap.h"
 
-/*
-* ステージ用の非シェーダー可視ヒープを別途作る（D3D12_DESCRIPTOR_HEAP_FLAG_NONE）
-* CPUで作成／書き込みするヒープをソースとして宛先をシェーダー可視ヒープにしてCopyDescriptorsSimpleを呼ぶ
-*/
-
 DescriptorHeap::DescriptorHeap(Description desc)
 	:
 	AllocCout(0),
@@ -18,17 +13,17 @@ DescriptorHeap::DescriptorHeap(Description desc)
 	Type = heap.Type = desc.heapType;
 
 	// シェーダーから参照するか
-	// CopyDescriptorsSimpleのコピー元としてシェーダーから参照しないディスクリプタを使用する必要がある
+	// CopyDescriptorsSimpleのコピー元にはシェーダーから参照しないディスクリプタを使用する必要がある
 	if (desc.staging)
 	{
-		heap.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
+		heap.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE; // シェーダーから参照しない
 	}
 	else
 	{
 		if (heap.Type == D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV)
 		{
 			bVisibleShader = true;
-			heap.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
+			heap.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE; // シェーダーから参照する
 		}
 	}
 	heap.NumDescriptors	= desc.num;

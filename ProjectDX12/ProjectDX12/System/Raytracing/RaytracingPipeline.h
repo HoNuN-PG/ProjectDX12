@@ -69,7 +69,7 @@ private:
 
 	ComPtr<ID3D12RootSignature>			pGlobalRootSignature;
 	ComPtr<ID3D12RootSignature>			pLocalRootSignature;
-	ComPtr<ID3D12StateObject>			pStateObject;
+	ComPtr<ID3D12StateObject>			pStateObject; // ステートオブジェクト（使用するシェーダー一式と設定（PipelineStateのようなもの））
 	ComPtr<ID3D12StateObjectProperties>	pProperties;
 
 };

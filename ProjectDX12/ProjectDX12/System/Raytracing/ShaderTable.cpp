@@ -9,11 +9,11 @@ ShaderTable::ShaderTable(UINT argumentSize)
 {
 	// レコードの間隔は32バイトの倍数にする決まり
 	// 以下が１レコード
-	// StrintStart           +32                   +32+ArgumentSize  +StrideEnd
-│	// |シェーダー識別子        │ ローカルルート引数     │ 余白（パディング）  │
+	// StrintStart           +32                   +ArgumentSize      +StrideEnd
+	// |シェーダー識別子        │ ローカルルート引数     │ 余白（パディング）  │
 	const UINT size = D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES + argumentSize;
 	const UINT align = D3D12_RAYTRACING_SHADER_RECORD_BYTE_ALIGNMENT; // 区切り32バイト
-	Stride = (size + align - 1) / align * align; // レコード先頭から次のレコードの先頭までのバイト数
+	Stride = (size + align - 1) / align * align; // レコード先頭から次のレコードの先頭までのバイト数(32バイトの倍数)
 }
 
 void ShaderTable::AddRecord(const void* shaderIdentifier , const void* argument)

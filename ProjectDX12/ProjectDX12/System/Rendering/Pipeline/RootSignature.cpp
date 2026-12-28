@@ -104,7 +104,7 @@ void RootSignature::Bind(D3D12_GPU_DESCRIPTOR_HANDLE* handle, UINT num)
 	GetCommandList()->SetGraphicsRootSignature(RootSignatureData.Get());
 	for (int i = 0; i < num; ++i)
 	{
-		GetCommandList()->SetGraphicsRootDescriptorTable(i, handle[i]);
+		GetCommandList()->SetGraphicsRootDescriptorTable(i, handle[i]); // ルートシグネチャ内の引数(i)にhandle[i]（ディスクリプタヒープ内の開始位置）を渡す
 	}
 }
 

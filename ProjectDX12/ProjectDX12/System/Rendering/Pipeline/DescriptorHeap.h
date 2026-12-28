@@ -9,9 +9,9 @@ public:
 
 	struct Description
 	{
-		D3D12_DESCRIPTOR_HEAP_TYPE	heapType;			// ヒープの種類
-		BOOL						staging = FALSE;	// 直接シェーダーに渡さない（ステージング目的）
-		UINT						num;				// ディスクリプタの最大数
+		D3D12_DESCRIPTOR_HEAP_TYPE	heapType; // ヒープの種類
+		BOOL						staging = FALSE; // シェーダーVisibility
+		UINT						num; // ディスクリプタの最大数
 	};
 
 	struct Handle
@@ -29,7 +29,8 @@ public:
 public:
 
 	/// <summary>
-	/// 使用可能なディスクリプタの取得
+	/// 使用可能なディスクリプタの確保
+	/// ディスクリプタがGPUに対するリソース/リソースの使用方法などの情報を持つ
 	/// </summary>
 	/// <returns></returns>
 	Handle Allocate();

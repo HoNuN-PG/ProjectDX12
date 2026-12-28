@@ -52,12 +52,12 @@ bool RaytracingPipeline::CreateRootSignatures()
 	// グローバル：全シェーダーから見える引数。コマンドリストで設定する
 	{
 		CD3DX12_DESCRIPTOR_RANGE output;
-		output.Init(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 1, 0);
+		output.Init(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 1, 0); // UAVのディスクリプタ1つをu0に対応させる
 
-		CD3DX12_ROOT_PARAMETER param[MAX_GLOBAL_ROOT_PARAMETER];
-		param[Output].InitAsDescriptorTable(1, &output);
-		param[Scene].InitAsShaderResourceView(0);
-		param[Frame].InitAsConstantBufferView(0);
+		CD3DX12_ROOT_PARAMETER param[MAX_GLOBAL_ROOT_PARAMETER]; // ルートパラメーターを3つ用意
+		param[Output].InitAsDescriptorTable(1, &output); // UAV
+		param[Scene].InitAsShaderResourceView(0); // TLAS(SRV)
+		param[Frame].InitAsConstantBufferView(0); // フレーム情報(CBV)
 
 		const CD3DX12_ROOT_SIGNATURE_DESC desc(_countof(param), param);
 		pGlobalRootSignature = CreateRootSignature(desc);
@@ -65,9 +65,9 @@ bool RaytracingPipeline::CreateRootSignatures()
 	// ローカル：レコードごとに変わる引数。シェーダーテーブルに直接書き込む
 	{
 		CD3DX12_ROOT_PARAMETER param[3];
-		param[0].InitAsShaderResourceView(0, 1);	// HitArgument::vtx
-		param[1].InitAsShaderResourceView(1, 1);	// HitArgument::idx
-		param[2].InitAsConstants(4, 0, 1);			// HitArgument::color, checker
+		param[0].InitAsShaderResourceView(0, 1); // HitArgument::vtx
+		param[1].InitAsShaderResourceView(1, 1); // HitArgument::idx
+		param[2].InitAsConstants(4, 0, 1);	// HitArgument::color, checker(ビュー(アドレス)じゃなくて直接値を渡す)
 
 		CD3DX12_ROOT_SIGNATURE_DESC desc(_countof(param), param);
 		desc.Flags = D3D12_ROOT_SIGNATURE_FLAG_LOCAL_ROOT_SIGNATURE;
@@ -85,6 +85,7 @@ bool RaytracingPipeline::CreateStateObject()
 	}
 
 	// ステートオブジェクトは、部品（サブオブジェクト）の一覧として作成する
+	// サブオブジェクト=ステートオブジェクトを構成する設定の1項目(何の設定かとその内容が入っている)
 	CD3DX12_STATE_OBJECT_DESC desc(D3D12_STATE_OBJECT_TYPE_RAYTRACING_PIPELINE);
 
 	// シェーダー本体（1ファイルに複数の関数が入っている。関数を指定しなければ全て使う）
